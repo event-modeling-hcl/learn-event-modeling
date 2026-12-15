@@ -479,6 +479,7 @@ lifecycle "session" {
 
 state_change "start_workshop" {
   description = "Trigger: the learner opens the game. Eve says: “Welcome. I am Eve. This shop repairs bicycles, and it wants software. We write no code today. We find out what happens here. Three roles act in this shop: the shop owner, Rosa; the mechanic, Idris; and the customer, who brings a bike.” The learner selects “I am ready”. Before that, the learner can ask “What is the paper on the wall?”, and Eve answers that the wall is time, from the first moment on the left to the last one on the right. That answer records nothing. Precondition: no session runs. A reload continues the running session."
+  status      = "done"
 
   screen "welcome" {
     actor = actor.learner
