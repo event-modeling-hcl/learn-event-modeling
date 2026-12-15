@@ -11,7 +11,6 @@ import 'platform/browser/local_storage_json_storage.dart';
 import 'platform/event_store/json_event_store.dart';
 import 'ui/event_store_sidebar.dart';
 import 'ui/help_overlay.dart';
-import 'ui/voice_player.dart';
 import 'ui/workshop_content.dart';
 import 'ui/workshop_panel.dart';
 import 'ui/workshop_scene.dart';
@@ -28,7 +27,6 @@ class App extends StatefulComponent {
 class _AppState extends State<App> {
   late final WorkshopController _controller;
   final SceneBridge _sceneBridge = SceneBridge();
-  final VoicePlayer _voice = VoicePlayer();
 
   WorkshopSnapshot? _snapshot;
   double _playerX = 150;
@@ -43,7 +41,7 @@ class _AppState extends State<App> {
   bool _sidebarOpen = false;
   EventSidebarTab _sidebarTab = EventSidebarTab.events;
   bool _helpOpen = false;
-  String _lastSpoken = '';
+  String _lastPulsed = '';
   StreamSubscription<web.KeyboardEvent>? _globalKeySub;
 
   @override
@@ -99,7 +97,7 @@ class _AppState extends State<App> {
         }
       }
     });
-    _speakCurrent();
+    _pulseCurrentSpeaker();
   }
 
   String _goalSpeaker(WorkshopSnapshot snap) {
@@ -123,15 +121,15 @@ class _AppState extends State<App> {
     return (k >= 0 && k < 6 && (_playerX - placeX(k)).abs() < 110) ? k : -1;
   }
 
-  void _speakCurrent() {
+  /// Animates the talking person once for each new reply of Eve.
+  void _pulseCurrentSpeaker() {
     final snap = _snapshot;
     if (snap == null) return;
     final goal = _goalSpeaker(snap);
     final speaker = _yesMessage.isNotEmpty || _whyMessage.isNotEmpty ? 'eve' : (!_isNearGoal(goal) ? 'eve' : goal);
     final text = _yesMessage.isNotEmpty ? _yesMessage : _whyMessage;
-    if (text.isNotEmpty && text != _lastSpoken) {
-      _lastSpoken = text;
-      _voice.speak(text, speaker);
+    if (text.isNotEmpty && text != _lastPulsed) {
+      _lastPulsed = text;
       _sceneBridge.pulseTalk(speaker);
     }
   }
@@ -148,7 +146,7 @@ class _AppState extends State<App> {
       _whyMessage = '';
       _yesMessage = wallExplanation;
     });
-    _speakCurrent();
+    _pulseCurrentSpeaker();
   }
 
   void _onWalkToGoal() {
@@ -304,8 +302,7 @@ class _AppState extends State<App> {
     _pinkDraft = defaultOpenQuestion;
     _copyStatus = '';
     _fileOpen = false;
-    _lastSpoken = '';
-    _voice.cancel();
+    _lastPulsed = '';
     _sceneBridge.reset();
     await _reload();
   }
@@ -321,8 +318,7 @@ class _AppState extends State<App> {
     _jsonCopyStatus = '';
     _fileOpen = false;
     _helpOpen = false;
-    _lastSpoken = '';
-    _voice.cancel();
+    _lastPulsed = '';
     _sceneBridge.reset();
     await _reload();
   }
@@ -389,20 +385,6 @@ class _AppState extends State<App> {
             }),
             [.text('Events (${snap.eventLog.length})')],
           ),
-          if (_voice.isSupported)
-            button(
-              id: 'voice',
-              type: .button,
-              attributes: {'aria-pressed': '${_voice.enabled}'},
-              onClick: () {
-                setState(() {
-                  final on = _voice.toggle();
-                  if (on) _lastSpoken = '';
-                });
-                if (_voice.enabled) _speakCurrent();
-              },
-              [.text('Voice')],
-            ),
           button(id: 'again', type: .button, onClick: _onRestart, [.text('Restart')]),
         ]),
       ]),
