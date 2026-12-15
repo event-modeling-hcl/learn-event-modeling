@@ -1,3 +1,4 @@
+import '../slices/answer_question/module.dart';
 import '../slices/continue_workshop/module.dart';
 import '../slices/current_question/module.dart';
 import '../slices/hang_fact_note/module.dart';
@@ -20,4 +21,5 @@ List<VerticalSlice> buildSliceRegistry() => const [
   HangFactNoteSlice(),
   WallSlice(),
   CurrentQuestionSlice(),
+  AnswerQuestionSlice(),
 ];

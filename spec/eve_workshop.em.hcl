@@ -1432,6 +1432,7 @@ state_change "answer_question" {
     the wall?” The most probable answer / A pink note with the question,
     correct / Nothing.
   EOT
+  status      = "done"
 
   screen "question_card" {
     actor  = actor.learner
