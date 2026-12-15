@@ -1817,6 +1817,7 @@ state_view "workshop_result" {
 
 state_change "restart_workshop" {
   description = "Trigger: the learner selects Restart at any time, or “Play again” on the result. Precondition: a session runs. The session ends, and Eve says welcome again. A new session starts when the learner is ready."
+  status      = "done"
 
   screen "restart_button" {
     actor = actor.learner
