@@ -1,15 +1,376 @@
+import 'dart:async';
+import 'dart:js_interop';
+
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
+import 'package:web/web.dart' as web;
 
-class App extends StatelessComponent {
+import 'bounded_contexts/workshop/api.dart';
+import 'composition/workshop_controller.dart';
+import 'platform/browser/local_storage_json_storage.dart';
+import 'platform/event_store/json_event_store.dart';
+import 'ui/voice_player.dart';
+import 'ui/workshop_content.dart';
+import 'ui/workshop_panel.dart';
+import 'ui/workshop_scene.dart';
+import 'ui/workshop_svg.dart';
+
+/// Root Jaspr client application for Eve's workshop.
+class App extends StatefulComponent {
   const App({super.key});
 
   @override
+  State<App> createState() => _AppState();
+}
+
+class _AppState extends State<App> {
+  late final WorkshopController _controller;
+  final SceneBridge _sceneBridge = SceneBridge();
+  final VoicePlayer _voice = VoicePlayer();
+
+  WorkshopSnapshot? _snapshot;
+  double _playerX = 150;
+  String? _selectedHandNote;
+  String _whyMessage = '';
+  String _yesMessage = '';
+  List<int?> _gwtSelection = [null, null, null];
+  String _pinkDraft = defaultOpenQuestion;
+  String _copyStatus = '';
+  bool _fileOpen = false;
+  String _lastSpoken = '';
+
+  @override
+  void initState() {
+    super.initState();
+    final store = JsonEventStore(
+      storage: const LocalStorageJsonStorage(key: 'eve-workshop-1'),
+      extractTags: (e) => workshopEventTags(e as WorkshopEvent),
+      encode: (e) => encodeWorkshopEvent(e as WorkshopEvent),
+      decode: decodeWorkshopEvent,
+    );
+    _controller = WorkshopController(eventStore: store);
+    unawaited(_reload(restoreReply: true));
+  }
+
+  Future<void> _reload({bool restoreReply = false}) async {
+    final snap = await _controller.loadSnapshot();
+    if (!mounted) return;
+    setState(() {
+      _snapshot = snap;
+      if (restoreReply && _yesMessage.isEmpty) {
+        if (snap.stage == SessionLifecycleState.writingRule && snap.wall.ruleNote) {
+          _yesMessage = ruleSuccessReply;
+        } else if (snap.lastEveReply != null && snap.currentQuestion.questionId == null) {
+          _yesMessage = snap.lastEveReply!;
+        }
+      }
+    });
+    _speakCurrent();
+  }
+
+  String _goalSpeaker(WorkshopSnapshot snap) {
+    return switch (snap.stage) {
+      SessionLifecycleState.listening =>
+        snap.rosaPhrases.hiddenFactCount > 0 ? 'rosa' : (snap.idrisPhrases.hiddenFactCount > 0 ? 'idris' : 'eve'),
+      SessionLifecycleState.findingInformation => 'rosa',
+      SessionLifecycleState.askingAboutRule => 'idris',
+      _ => 'eve',
+    };
+  }
+
+  bool _isNearGoal(String goal) {
+    if (goal == 'eve') return true;
+    final targetX = goal == 'rosa' ? rosaX : idrisX;
+    return (_playerX - targetX).abs() < 150;
+  }
+
+  int _standingSlot() {
+    final k = ((_playerX - wallX0) / wallDx).round();
+    return (k >= 0 && k < 6 && (_playerX - placeX(k)).abs() < 110) ? k : -1;
+  }
+
+  void _speakCurrent() {
+    final snap = _snapshot;
+    if (snap == null) return;
+    final goal = _goalSpeaker(snap);
+    final speaker = _yesMessage.isNotEmpty || _whyMessage.isNotEmpty ? 'eve' : (!_isNearGoal(goal) ? 'eve' : goal);
+    final text = _yesMessage.isNotEmpty ? _yesMessage : _whyMessage;
+    if (text.isNotEmpty && text != _lastSpoken) {
+      _lastSpoken = text;
+      _voice.speak(text, speaker);
+      _sceneBridge.pulseTalk(speaker);
+    }
+  }
+
+  Future<void> _onStart() async {
+    _whyMessage = '';
+    _yesMessage = '';
+    await _controller.startWorkshop();
+    await _reload();
+  }
+
+  void _onAskWall() {
+    setState(() {
+      _whyMessage = '';
+      _yesMessage = wallExplanation;
+    });
+    _speakCurrent();
+  }
+
+  void _onWalkToGoal() {
+    final snap = _snapshot;
+    if (snap == null) return;
+    final goal = _goalSpeaker(snap);
+    if (goal == 'rosa' || goal == 'idris') {
+      final pos = goal == 'rosa' ? rosaX : idrisX;
+      _sceneBridge.walkTo(pos - (_playerX > pos ? -105 : 105), fast: true);
+    }
+  }
+
+  Future<void> _onSelectPhrase(String expert, String phrase) async {
+    final sid = _snapshot?.activeSessionId;
+    if (sid == null) return;
+    final res = await _controller.selectPhrase(sid, expert, phrase);
+    _whyMessage = res.eveQuestion ?? '';
+    _yesMessage = '';
+    await _reload();
+  }
+
+  void _onSelectHandNote(String factName) {
+    setState(() {
+      _selectedHandNote = _selectedHandNote == factName ? null : factName;
+      _whyMessage = '';
+    });
+  }
+
+  Future<void> _onHangAtSlot(int zeroBasedSlot) async {
+    final sid = _snapshot?.activeSessionId;
+    if (sid == null) return;
+    final res = await _controller.hangFactNote(sid, _selectedHandNote, zeroBasedSlot + 1);
+    if (res.hung) {
+      _selectedHandNote = null;
+      _whyMessage = '';
+    } else {
+      _whyMessage = res.eveQuestion ?? '';
+    }
+    _yesMessage = '';
+    await _reload();
+  }
+
+  Future<void> _onAnswerOption(String questionId, String option) async {
+    final sid = _snapshot?.activeSessionId;
+    if (sid == null) return;
+    final res = await _controller.answerQuestion(sid, questionId, option);
+    if (res.eveReply != null) {
+      _yesMessage = res.eveReply!;
+      _whyMessage = '';
+    } else {
+      _whyMessage = res.eveQuestion ?? '';
+      _yesMessage = '';
+    }
+    await _reload();
+  }
+
+  void _onSelectGwt(int col, int idx) {
+    setState(() {
+      final next = List<int?>.of(_gwtSelection);
+      next[col] = idx;
+      _gwtSelection = next;
+      _whyMessage = '';
+    });
+  }
+
+  Future<void> _onTryRule() async {
+    final sid = _snapshot?.activeSessionId;
+    if (sid == null || _gwtSelection.contains(null)) return;
+    final g = gwtRuleColumns[0].options[_gwtSelection[0]!];
+    final w = gwtRuleColumns[1].options[_gwtSelection[1]!];
+    final t = gwtRuleColumns[2].options[_gwtSelection[2]!];
+    final res = await _controller.writeRule(sid, g, w, t);
+    if (res.accepted) {
+      _yesMessage = ruleSuccessReply;
+      _whyMessage = '';
+    } else {
+      _whyMessage = res.eveQuestion ?? '';
+      _yesMessage = '';
+    }
+    await _reload();
+  }
+
+  Future<void> _onHangOpenQuestion() async {
+    final sid = _snapshot?.activeSessionId;
+    if (sid == null) return;
+    _whyMessage = '';
+    _yesMessage = '';
+    await _controller.hangOpenQuestion(sid, _pinkDraft);
+    await _reload();
+  }
+
+  Future<void> _onContinue() async {
+    final snap = _snapshot;
+    final sid = snap?.activeSessionId;
+    if (snap == null || sid == null) return;
+    final stage = snap.stage;
+
+    // Closing Eve's reply inside a multi-question stage records no event.
+    if ((stage == SessionLifecycleState.namingDecisions || stage == SessionLifecycleState.reviewing) &&
+        snap.currentQuestion.questionId != null) {
+      setState(() {
+        _yesMessage = '';
+        _whyMessage = '';
+      });
+      return;
+    }
+
+    _yesMessage = '';
+    _whyMessage = '';
+    _gwtSelection = [null, null, null];
+    await _controller.continueWorkshop(sid);
+    await _reload();
+
+    if (stage == SessionLifecycleState.listening) {
+      _sceneBridge.walkTo(placeX(0) - 20, fast: true);
+    } else if (stage == SessionLifecycleState.writingRule) {
+      _sceneBridge.walkTo(placeX(2) - 150, fast: true);
+    }
+  }
+
+  Future<void> _onCopyFile() async {
+    final text = _snapshot?.result.modelFile ?? '';
+    try {
+      await web.window.navigator.clipboard.writeText(text).toDart;
+      setState(() => _copyStatus = 'Copied.');
+    } catch (_) {
+      setState(() {
+        _fileOpen = true;
+        _copyStatus = 'The browser blocked the copy. Select the text below.';
+      });
+    }
+  }
+
+  Future<void> _onRestart() async {
+    final sid = _snapshot?.activeSessionId;
+    if (sid != null) {
+      await _controller.restartWorkshop(sid);
+    }
+    _selectedHandNote = null;
+    _whyMessage = '';
+    _yesMessage = '';
+    _gwtSelection = [null, null, null];
+    _pinkDraft = defaultOpenQuestion;
+    _copyStatus = '';
+    _fileOpen = false;
+    _lastSpoken = '';
+    _voice.cancel();
+    _sceneBridge.reset();
+    await _reload();
+  }
+
+  void _onPlayerMoved(double nextX) {
+    final snap = _snapshot;
+    if (snap == null) {
+      _playerX = nextX;
+      return;
+    }
+    final goal = _goalSpeaker(snap);
+    final oldNear = _isNearGoal(goal);
+    final oldSlot = _standingSlot();
+    _playerX = nextX;
+    final newNear = _isNearGoal(goal);
+    final newSlot = _standingSlot();
+    if (oldNear != newNear || (snap.stage == SessionLifecycleState.ordering && oldSlot != newSlot)) {
+      setState(() {});
+    }
+  }
+
+  @override
   Component build(BuildContext context) {
+    final snap = _snapshot;
+    if (snap == null) {
+      return main_([
+        header([
+          h1([.text("Eve's workshop")]),
+        ]),
+      ]);
+    }
+    final progress = snap.progress;
+    final doneSet = {for (final s in progress.doneSteps) s.value};
+    final currentStep = progress.currentStep.value;
+    final stepIndex = workshopSteps.indexOf(currentStep).clamp(0, workshopSteps.length - 1);
+    final goal = _goalSpeaker(snap);
+    final nearGoal = _isNearGoal(goal);
+    final allDone = doneSet.length >= workshopSteps.length;
+
     return main_([
       header([
         h1([.text("Eve's workshop")]),
+        ul(id: 'steps', [
+          for (final step in workshopSteps)
+            li(
+              classes: doneSet.contains(step) ? 'done' : (!allDone && step == currentStep ? 'now' : ''),
+              attributes: !allDone && step == currentStep ? {'aria-current': 'step'} : null,
+              [.text(step)],
+            ),
+        ]),
+        span(id: 'short', [.text('Step ${stepIndex + 1} of ${workshopSteps.length}: $currentStep')]),
+        span(styles: const Styles(whiteSpace: .noWrap), [
+          if (_voice.isSupported)
+            button(
+              id: 'voice',
+              type: .button,
+              attributes: {'aria-pressed': '${_voice.enabled}'},
+              onClick: () {
+                setState(() {
+                  final on = _voice.toggle();
+                  if (on) _lastSpoken = '';
+                });
+                if (_voice.enabled) _speakCurrent();
+              },
+              [.text('Voice')],
+            ),
+          button(id: 'again', type: .button, onClick: _onRestart, [.text('Restart')]),
+        ]),
       ]),
+      WorkshopScene(
+        bridge: _sceneBridge,
+        places: snap.wall.places,
+        ruleNote: snap.wall.ruleNote,
+        openQuestionNote: snap.wall.openQuestionNote,
+        orderingStage: snap.stage == SessionLifecycleState.ordering,
+        hasSelectedNoteInHand: _selectedHandNote != null,
+        finale: snap.stage == SessionLifecycleState.finished,
+        goalSpeaker: goal,
+        onPlayerMoved: _onPlayerMoved,
+        onHookSelected: _onHangAtSlot,
+      ),
+      WorkshopPanel(
+        snapshot: snap,
+        goalSpeaker: goal,
+        nearGoal: nearGoal,
+        standingSlot: _standingSlot(),
+        selectedHandNote: _selectedHandNote,
+        whyMessage: _whyMessage,
+        yesMessage: _yesMessage,
+        activeSpeaker: goal,
+        gwtSelection: _gwtSelection,
+        pinkDraft: _pinkDraft,
+        copyStatus: _copyStatus,
+        fileOpen: _fileOpen,
+        onStart: _onStart,
+        onAskWall: _onAskWall,
+        onWalkToGoal: _onWalkToGoal,
+        onSelectPhrase: _onSelectPhrase,
+        onSelectHandNote: _onSelectHandNote,
+        onHangAtSlot: _onHangAtSlot,
+        onAnswerOption: _onAnswerOption,
+        onSelectGwt: _onSelectGwt,
+        onTryRule: _onTryRule,
+        onPinkChanged: (v) => _pinkDraft = v,
+        onHangOpenQuestion: _onHangOpenQuestion,
+        onContinue: _onContinue,
+        onCopyFile: _onCopyFile,
+        onRestart: _onRestart,
+      ),
     ]);
   }
 }
