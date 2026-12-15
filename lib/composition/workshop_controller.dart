@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import '../bounded_contexts/workshop/api.dart';
 import '../platform/event_store/event_store.dart';
 import '../platform/event_store/in_memory_event_store.dart';
@@ -54,6 +56,8 @@ final class WorkshopSnapshot {
     required this.result,
     this.lastAnsweredQuestionId,
     this.lastEveReply,
+    this.eventLog = const [],
+    this.rawJson = '[]',
   });
 
   final SessionId? activeSessionId;
@@ -67,6 +71,8 @@ final class WorkshopSnapshot {
   final WorkshopResultState result;
   final String? lastAnsweredQuestionId;
   final String? lastEveReply;
+  final List<WorkshopEvent> eventLog;
+  final String rawJson;
 }
 
 /// Application facade wiring all 14 vertical slices to one [EventStore].
@@ -166,7 +172,14 @@ final class WorkshopController {
     return stage;
   }
 
+  String _rawJson(List<WorkshopEvent> events) {
+    final encoded = events.map(encodeWorkshopEvent).toList();
+    return const JsonEncoder.withIndent('  ').convert(encoded);
+  }
+
   Future<WorkshopSnapshot> loadSnapshot() async {
+    final allEvents = _allWorkshopEvents();
+    final rawJson = _rawJson(allEvents);
     final meta = _sessionMeta();
     final sid = meta.active;
     if (sid == null) {
@@ -178,11 +191,13 @@ final class WorkshopController {
         wall: WallState.initial,
         currentQuestion: const CurrentQuestionState(),
         result: workshopResultView.initialState,
+        eventLog: List<WorkshopEvent>.unmodifiable(allEvents),
+        rawJson: rawJson,
       );
     }
     String? lastQ;
     String? lastReply;
-    for (final event in _allWorkshopEvents()) {
+    for (final event in allEvents) {
       if (event.sessionId != sid) continue;
       if (event is QuestionAnsweredEvent) {
         lastQ = event.questionId.value;
@@ -213,6 +228,8 @@ final class WorkshopController {
       result: results[6] as WorkshopResultState,
       lastAnsweredQuestionId: lastQ,
       lastEveReply: lastReply,
+      eventLog: List<WorkshopEvent>.unmodifiable(allEvents),
+      rawJson: rawJson,
     );
   }
 

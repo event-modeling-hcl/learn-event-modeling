@@ -131,10 +131,15 @@ void main() {
     expect(snap.progress.doneSteps.length, 7);
     expect(snap.result.topicsToRethink, ['what an event is', 'the order of events']);
     expect(snap.result.modelFile, contains('Does the customer pay for a check?'));
+    expect(snap.eventLog.first, WorkshopStartedEvent(sessionId: sid));
+    expect(snap.rawJson, contains('WorkshopStartedEvent'));
+    expect(snap.rawJson, contains('OpenQuestionHungEvent'));
 
     // Restart returns to Welcome and keeps previous events in append-only log
     await reloaded.restartWorkshop(sid);
-    expect((await reloaded.loadSnapshot()).activeSessionId, isNull);
+    final afterRestart = await reloaded.loadSnapshot();
+    expect(afterRestart.activeSessionId, isNull);
+    expect(afterRestart.eventLog.last, WorkshopRestartedEvent(sessionId: sid));
     expect(await reloaded.startWorkshop(), SessionId('session-2'));
   });
 }
