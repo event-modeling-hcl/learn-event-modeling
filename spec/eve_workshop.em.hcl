@@ -709,6 +709,7 @@ state_change "select_phrase" {
     hour or a day, [I finish it].”
     A struck phrase is a mistake about the topic fact.
   EOT
+  status      = "done"
 
   screen "expert_talk" {
     actor  = actor.learner
