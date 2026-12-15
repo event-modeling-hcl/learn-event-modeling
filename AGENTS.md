@@ -348,7 +348,9 @@ or the git log already shows. Remove a line when it becomes wrong.
 - `emhcl diff` compares two paths. Write the base revision with
   `git show REV:PATH` to a temporary file first.
 - `jaspr_builder 0.23.5` pins `analyzer ^12.1.0`, so keep `test: ^1.31.1`
-  until `jaspr_builder` upgrades to `analyzer 13+`.
+  until `jaspr_builder` upgrades to `analyzer 13+`. The same pin holds
+  `build_web_compilers` below 4.8.11, which needs Dart < 3.14, so CI pins
+  Dart 3.13.7 instead of `stable`.
 - Only a `vX.Y.Z` tag deploys GitHub Pages. `make release-check REF=<tag>`
   checks the tag against `pubspec.yaml` and `CHANGELOG.md`, and the
   `github-pages` environment must allow tags `v*`.

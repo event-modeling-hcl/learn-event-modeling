@@ -36,7 +36,9 @@ jobs:
       - name: Set up Dart SDK
         uses: dart-lang/setup-dart@v1
         with:
-          sdk: stable
+          # jaspr_builder 0.23.5 needs analyzer 12, and only build_web_compilers
+          # < 4.8.11 accepts analyzer 12; those versions require Dart < 3.14.
+          sdk: 3.13.7
 
       - name: Set up Go for emhcl
         uses: actions/setup-go@v5
