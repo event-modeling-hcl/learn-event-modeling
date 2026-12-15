@@ -1,7 +1,9 @@
 import '../slices/start_workshop/module.dart';
+import '../slices/workshop_progress/module.dart';
 import 'vertical_slice.dart';
 
 /// Returns every registered vertical slice in board order.
 List<VerticalSlice> buildSliceRegistry() => const [
   StartWorkshopSlice(),
+  WorkshopProgressSlice(),
 ];

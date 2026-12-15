@@ -512,6 +512,8 @@ state_change "start_workshop" {
 }
 
 state_view "workshop_progress" {
+  status = "done"
+
   readmodel "workshop_progress" {
     question = "In which of the seven steps is the learner, and which steps are done?"
     from     = [event.workshop.workshop_started, event.workshop.stage_finished, event.workshop.open_question_hung]
