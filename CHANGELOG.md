@@ -9,6 +9,13 @@ Each release is a `vX.Y.Z` git tag that matches the `version` in
 
 ## [Unreleased]
 
+### Changed
+
+- A new storybook art style with ink outlines and a sunlit palette: slate-blue
+  walls, a wooden floor, and windows onto a blue sky, a meadow, and a castle.
+- Redrawn characters. Eve shows the three sticky-note colors: green hair for
+  read models, blue attire for commands, and an orange staff for events.
+
 ## [0.1.0] - 2026-12-16
 
 ### Added
