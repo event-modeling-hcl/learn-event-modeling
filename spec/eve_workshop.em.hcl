@@ -957,6 +957,7 @@ state_change "hang_fact_note" {
     finished “Is the bike still in the shop after its return?”.
     A misplaced note is a mistake about the topic order.
   EOT
+  status      = "done"
 
   screen "wall_place" {
     actor = actor.learner
