@@ -1,4 +1,5 @@
 import '../slices/continue_workshop/module.dart';
+import '../slices/current_question/module.dart';
 import '../slices/hang_fact_note/module.dart';
 import '../slices/notes_in_hand/module.dart';
 import '../slices/phrases_heard/module.dart';
@@ -18,4 +19,5 @@ List<VerticalSlice> buildSliceRegistry() => const [
   NotesInHandSlice(),
   HangFactNoteSlice(),
   WallSlice(),
+  CurrentQuestionSlice(),
 ];

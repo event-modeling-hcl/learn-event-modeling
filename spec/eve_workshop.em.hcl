@@ -1226,6 +1226,8 @@ state_view "wall" {
 }
 
 state_view "current_question" {
+  status = "done"
+
   readmodel "current_question" {
     question = "Which question does the learner answer now, and which of its options are already struck?"
     from     = [event.workshop.stage_finished, event.workshop.question_answered, event.workshop.answer_missed, event.workshop.open_question_hung, event.workshop.phrase_struck, event.workshop.fact_note_misplaced, event.workshop.rule_attempt_rejected]
