@@ -24,6 +24,13 @@ final class InMemoryEventStore implements EventStore {
     _events.addAll(events);
   }
 
+  void clear() {
+    _events.clear();
+    if (!_changes.isClosed) {
+      _changes.add(const []);
+    }
+  }
+
   @override
   Stream<Object> append(Stream<Object> events) async* {
     final appended = <Object>[];

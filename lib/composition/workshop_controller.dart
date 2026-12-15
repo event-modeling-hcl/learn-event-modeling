@@ -336,4 +336,15 @@ final class WorkshopController {
   Future<void> restartWorkshop(SessionId sid) async {
     await _restartWorkshop.aggregate.handle(RestartWorkshopCommand(sessionId: sid)).toList();
   }
+
+  void clearStorage() {
+    switch (eventStore) {
+      case final JsonEventStore store:
+        store.clear();
+      case final InMemoryEventStore store:
+        store.clear();
+      default:
+        break;
+    }
+  }
 }

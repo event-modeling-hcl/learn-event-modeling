@@ -9,6 +9,8 @@ abstract interface class JsonStorage {
   String? read();
 
   void write(String json);
+
+  void clear();
 }
 
 typedef EventEncoder = Map<String, Object?> Function(Object event);
@@ -37,6 +39,11 @@ final class JsonEventStore implements EventStore {
   Stream<List<Object>> get changes => _inner.changes;
 
   String toJsonString() => jsonEncode(_inner.events.map(_encode).toList());
+
+  void clear() {
+    _inner.clear();
+    _storage.clear();
+  }
 
   @override
   Stream<Object> append(Stream<Object> events) async* {

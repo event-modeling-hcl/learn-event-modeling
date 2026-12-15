@@ -133,23 +133,21 @@ summary { min-height: 44px; align-content: center; cursor: pointer; font-weight:
 .drawer-close:hover { background: #4b1f47; }
 .help-close:hover { background: #f3e4ee; }
 .drawer-tabs { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 2px solid var(--line); background: #f7edf3; }
-.drawer-tabs .tab { min-height: 44px; border: 0; border-bottom: 3px solid transparent; background: none; font: 700 15px/1 var(--sans); color: var(--ink2); }
-.drawer-tabs .tab.active { color: var(--ink); border-bottom-color: var(--teal); background: var(--paper); }
+.drawer-tabs .tab { min-height: 44px; border: 0; border-bottom: 4px solid transparent; background: none; font: 700 15px/1 var(--sans); color: var(--ink2); }
+.drawer-tabs .tab.ev-tab.active { color: var(--ink); border-bottom-color: var(--ev); background: #fff5e8; }
+.drawer-tabs .tab.rm-tab.active { color: var(--ink); border-bottom-color: var(--rm); background: #effbf2; }
 .drawer-body { flex: 1; overflow: auto; padding: 12px 14px 20px; }
 .drawer-empty { font-size: 16px; color: var(--ink2); padding: 8px 2px; }
 .ev-list, .state-cards { display: grid; gap: 10px; }
-.ev-card, .st-card { padding: 10px 12px; border: 1.5px solid var(--line); border-radius: 8px; background: #fff; }
-.ev-card.latest { border-color: var(--teal); box-shadow: 0 0 0 2px #0f7f8026; }
+.ev-card { padding: 10px 12px; border: 1.5px solid #e6c69f; border-left: 5px solid var(--ev); border-radius: 8px; background: #fffaf2; }
+.ev-card.latest { border-color: var(--ev); box-shadow: 0 0 0 2px #ffa63d44; }
+.st-card { padding: 10px 12px; border: 1.5px solid #b5dfb9; border-left: 5px solid var(--rm); border-radius: 8px; background: #f4fdf6; }
 .ev-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
 .ev-seq { font: 700 13px/1 ui-monospace, Menlo, Consolas, monospace; color: var(--ink2); }
-.ev-badge { font: 700 13px/1.2 ui-monospace, Menlo, Consolas, monospace; padding: 3px 7px; border-radius: 4px; color: var(--ink); background: #e8dce6; }
-.ev-badge.fact { background: #ffdca8; }
-.ev-badge.miss { background: #ffd0df; }
-.ev-badge.hot { background: var(--hot); }
-.ev-badge.flow { background: #cde4ff; }
-.ev-badge.restart { background: #e1d4ec; }
+.ev-badge { font: 700 13px/1.2 ui-monospace, Menlo, Consolas, monospace; padding: 3px 8px; border-radius: 4px; color: var(--ink); background: var(--ev); }
 .ev-sid { margin-left: auto; font-size: 12px; color: var(--ink2); }
-.st-card h3 { margin: 0 0 6px; font: 700 14px/1.2 ui-monospace, Menlo, Consolas, monospace; color: var(--teal); }
+.st-card h3 { margin: 0 0 8px; font: 700 13px/1.2 ui-monospace, Menlo, Consolas, monospace; }
+.st-badge { display: inline-block; padding: 3px 8px; border-radius: 4px; background: var(--rm); color: var(--ink); }
 .ev-fields { margin: 0; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 3px 10px; font-size: 14px; line-height: 1.35; }
 .ev-fields dt { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 12px; color: var(--ink2); }
 .ev-fields dd { margin: 0; word-break: break-word; }
@@ -167,6 +165,10 @@ summary { min-height: 44px; align-content: center; cursor: pointer; font-weight:
 .help-lead { font: 500 19px/1.4 var(--serif); margin-bottom: 14px; }
 .help-modal h3 { margin: 14px 0 6px; font: 700 16px/1.2 var(--sans); color: var(--ink2); text-transform: uppercase; letter-spacing: .04em; }
 .help-controls, .help-legend { list-style: none; display: grid; gap: 7px; font-size: 16px; line-height: 1.4; }
+.help-storage { font-size: 15px; line-height: 1.45; color: var(--ink2); }
+.help-storage code { font: 13px/1.3 ui-monospace, Menlo, Consolas, monospace; background: #efe1ec; color: var(--ink); padding: 1px 5px; border-radius: 4px; }
+.row > button.clear-btn { border-color: #a01350; color: #a01350; font-weight: 700; }
+.row > button.clear-btn:hover { background: #fde9f1; }
 .help-controls kbd { display: inline-block; min-width: 24px; padding: 1px 6px; border: 1.5px solid var(--ink); border-bottom-width: 3px; border-radius: 5px; background: #fff; font: 700 14px/1.25 ui-monospace, Menlo, Consolas, monospace; text-align: center; }
 .chip { display: inline-block; min-width: 108px; padding: 2px 8px; border-radius: 3px; font: 700 14px/1.3 var(--sans); text-align: center; }
 .chip.ev { background: var(--ev); }

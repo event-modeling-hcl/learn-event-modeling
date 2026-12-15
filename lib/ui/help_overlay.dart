@@ -7,10 +7,12 @@ class HelpOverlay extends StatelessComponent {
     super.key,
     required this.open,
     required this.onClose,
+    required this.onClearStorage,
   });
 
   final bool open;
   final VoidCallback onClose;
+  final VoidCallback onClearStorage;
 
   @override
   Component build(BuildContext context) {
@@ -104,8 +106,25 @@ class HelpOverlay extends StatelessComponent {
                 .text(' — An unknown path marked honestly on the wall.'),
               ]),
             ]),
+            h3([.text('Saved events (localStorage)')]),
+            p(classes: 'help-storage', [
+              .text('Every domain event is stored locally under '),
+              code([.text("localStorage['eve-workshop-1']")]),
+              .text(
+                ' so a reload continues your session. Use the button below to erase all stored events and start with an empty store, or clear ',
+              ),
+              code([.text('eve-workshop-1')]),
+              .text(' in your browser DevTools (Application → Local Storage).'),
+            ]),
             div(classes: 'row', [
               button(type: .button, classes: 'go', onClick: onClose, [.text('Back to the workshop')]),
+              button(
+                id: 'clear-storage',
+                type: .button,
+                classes: 'clear-btn',
+                onClick: onClearStorage,
+                [.text('Clear local storage')],
+              ),
             ]),
           ],
         ),

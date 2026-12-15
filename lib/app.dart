@@ -310,6 +310,23 @@ class _AppState extends State<App> {
     await _reload();
   }
 
+  Future<void> _onClearStorage() async {
+    _controller.clearStorage();
+    _selectedHandNote = null;
+    _whyMessage = '';
+    _yesMessage = '';
+    _gwtSelection = [null, null, null];
+    _pinkDraft = defaultOpenQuestion;
+    _copyStatus = '';
+    _jsonCopyStatus = '';
+    _fileOpen = false;
+    _helpOpen = false;
+    _lastSpoken = '';
+    _voice.cancel();
+    _sceneBridge.reset();
+    await _reload();
+  }
+
   void _onPlayerMoved(double nextX) {
     final snap = _snapshot;
     if (snap == null) {
@@ -458,6 +475,7 @@ class _AppState extends State<App> {
       HelpOverlay(
         open: _helpOpen,
         onClose: () => setState(() => _helpOpen = false),
+        onClearStorage: _onClearStorage,
       ),
     ]);
   }

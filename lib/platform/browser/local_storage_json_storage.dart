@@ -25,4 +25,13 @@ final class LocalStorageJsonStorage implements JsonStorage {
       // Ignore storage quota or private-mode restrictions.
     }
   }
+
+  @override
+  void clear() {
+    try {
+      web.window.localStorage.removeItem(key);
+    } catch (_) {
+      // Ignore storage access restrictions.
+    }
+  }
 }

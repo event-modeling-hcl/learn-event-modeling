@@ -13,6 +13,11 @@ final class _MemoryJsonStorage implements JsonStorage {
   void write(String json) {
     raw = json;
   }
+
+  @override
+  void clear() {
+    raw = null;
+  }
 }
 
 void main() {
@@ -141,5 +146,11 @@ void main() {
     expect(afterRestart.activeSessionId, isNull);
     expect(afterRestart.eventLog.last, WorkshopRestartedEvent(sessionId: sid));
     expect(await reloaded.startWorkshop(), SessionId('session-2'));
+
+    reloaded.clearStorage();
+    final cleared = await reloaded.loadSnapshot();
+    expect(cleared.activeSessionId, isNull);
+    expect(cleared.eventLog, isEmpty);
+    expect(storage.raw, isNull);
   });
 }

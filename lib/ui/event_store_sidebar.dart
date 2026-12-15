@@ -59,14 +59,14 @@ class EventStoreSidebar extends StatelessComponent {
           [
             button(
               type: .button,
-              classes: activeTab == EventSidebarTab.events ? 'tab active' : 'tab',
+              classes: activeTab == EventSidebarTab.events ? 'tab ev-tab active' : 'tab ev-tab',
               attributes: {'role': 'tab', 'aria-selected': '${activeTab == EventSidebarTab.events}'},
               onClick: () => onSelectTab(EventSidebarTab.events),
               [.text('Events (${events.length})')],
             ),
             button(
               type: .button,
-              classes: activeTab == EventSidebarTab.state ? 'tab active' : 'tab',
+              classes: activeTab == EventSidebarTab.state ? 'tab rm-tab active' : 'tab rm-tab',
               attributes: {'role': 'tab', 'aria-selected': '${activeTab == EventSidebarTab.state}'},
               onClick: () => onSelectTab(EventSidebarTab.state),
               [.text('Computed State')],
@@ -98,13 +98,12 @@ class EventStoreSidebar extends StatelessComponent {
     final typeName = encoded['type'] as String;
     final session = encoded['sessionId'] as String;
     final payloadEntries = encoded.entries.where((e) => e.key != 'type' && e.key != 'sessionId').toList();
-    final tone = _eventTone(event);
     return article(
       classes: isLatest ? 'ev-card latest' : 'ev-card',
       [
         div(classes: 'ev-meta', [
           span(classes: 'ev-seq', [.text('#$seq')]),
-          span(classes: 'ev-badge $tone', [.text(typeName)]),
+          span(classes: 'ev-badge', [.text(typeName)]),
           span(classes: 'ev-sid', [.text(session)]),
         ]),
         if (payloadEntries.isNotEmpty)
@@ -116,16 +115,6 @@ class EventStoreSidebar extends StatelessComponent {
           ]),
       ],
     );
-  }
-
-  String _eventTone(WorkshopEvent event) {
-    return switch (event) {
-      FactFoundEvent() || FactNoteHungEvent() => 'fact',
-      PhraseStruckEvent() || FactNoteMisplacedEvent() || AnswerMissedEvent() || RuleAttemptRejectedEvent() => 'miss',
-      OpenQuestionHungEvent() => 'hot',
-      WorkshopRestartedEvent() => 'restart',
-      _ => 'flow',
-    };
   }
 
   Component _buildStateTab() {
@@ -190,7 +179,9 @@ class EventStoreSidebar extends StatelessComponent {
 
   Component _stateCard(String title, List<(String, String)> rows) {
     return div(classes: 'st-card', [
-      h3([.text(title)]),
+      h3([
+        span(classes: 'st-badge', [.text(title)]),
+      ]),
       dl(classes: 'ev-fields', [
         for (final (k, v) in rows) ...[
           dt([.text(k)]),

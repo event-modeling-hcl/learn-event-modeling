@@ -13,6 +13,11 @@ final class _FakeJsonStorage implements JsonStorage {
   void write(String json) {
     value = json;
   }
+
+  @override
+  void clear() {
+    value = null;
+  }
 }
 
 void main() {
@@ -93,6 +98,10 @@ void main() {
           factName: FactName('Bike received'),
         ),
       ]);
+
+      reloaded.clear();
+      expect(reloaded.events, isEmpty);
+      expect(storage.value, isNull);
     });
   });
 }
