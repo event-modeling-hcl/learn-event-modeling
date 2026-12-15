@@ -1,0 +1,117 @@
+import 'package:jaspr/dom.dart';
+import 'package:jaspr/jaspr.dart';
+
+/// Game HUD hint button and modal overlay explaining how to play and controls.
+class HelpOverlay extends StatelessComponent {
+  const HelpOverlay({
+    super.key,
+    required this.open,
+    required this.onClose,
+  });
+
+  final bool open;
+  final VoidCallback onClose;
+
+  @override
+  Component build(BuildContext context) {
+    if (!open) return .empty();
+    return div(
+      id: 'help-backdrop',
+      classes: 'help-backdrop',
+      events: {
+        'click': (event) {
+          if (event.target == event.currentTarget) onClose();
+        },
+      },
+      [
+        div(
+          classes: 'help-modal',
+          attributes: {
+            'role': 'dialog',
+            'aria-modal': 'true',
+            'aria-labelledby': 'help-title',
+          },
+          [
+            div(classes: 'help-head', [
+              h2(id: 'help-title', [.text("How to play Eve's workshop")]),
+              button(
+                type: .button,
+                classes: 'help-close',
+                attributes: {'aria-label': 'Close help'},
+                onClick: onClose,
+                [.text('×')],
+              ),
+            ]),
+            p(classes: 'help-lead', [
+              .text(
+                'Walk along the paper wall, listen to Rosa and Idris, and build the event model of their bicycle repair shop in seven steps: ',
+              ),
+              b([.text('Listen, Order, Decisions, Information, Rule, Open question, and Review.')]),
+            ]),
+            h3([.text('Controls')]),
+            ul(classes: 'help-controls', [
+              li([
+                _kbd('←'),
+                .text(' '),
+                _kbd('→'),
+                .text(' — Walk left or right along the workshop floor.'),
+              ]),
+              li([
+                b([.text('Click the floor')]),
+                .text(' — Walk to any spot along the timeline wall.'),
+              ]),
+              li([
+                b([.text('Click Rosa or Idris')]),
+                .text(' — Walk directly to them and listen to their half of the story.'),
+              ]),
+              li([
+                b([.text('Click a numbered place')]),
+                .text(' (or press '),
+                _kbd('Enter'),
+                .text(' / '),
+                _kbd('Space'),
+                .text(') — Hang the orange fact note you hold in your hand.'),
+              ]),
+              li([
+                b([.text('Events')]),
+                .text(' — Open the side drawer to watch live events saved to '),
+                code([.text('localStorage')]),
+                .text(' and the computed read models.'),
+              ]),
+              li([
+                _kbd('?'),
+                .text(' / '),
+                _kbd('Esc'),
+                .text(' — Open or close this guide.'),
+              ]),
+            ]),
+            h3([.text('Sticky notes on the wall')]),
+            ul(classes: 'help-legend', [
+              li([
+                span(classes: 'chip ev', [.text('Event')]),
+                .text(' — A past-tense fact that changed the shop.'),
+              ]),
+              li([
+                span(classes: 'chip cmd', [.text('Command')]),
+                .text(' — A decision made by a role before a fact.'),
+              ]),
+              li([
+                span(classes: 'chip rm', [.text('Read model')]),
+                .text(' — A list that shows recorded facts to a person.'),
+              ]),
+              li([
+                span(classes: 'chip hot', [.text('Open question')]),
+                .text(' — An unknown path marked honestly on the wall.'),
+              ]),
+            ]),
+            div(classes: 'row', [
+              button(type: .button, classes: 'go', onClick: onClose, [.text('Back to the workshop')]),
+            ]),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Component _kbd(String label) => Component.element(tag: 'kbd', children: [.text(label)]);
+}
