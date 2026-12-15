@@ -2,6 +2,7 @@ import '../slices/answer_question/module.dart';
 import '../slices/continue_workshop/module.dart';
 import '../slices/current_question/module.dart';
 import '../slices/hang_fact_note/module.dart';
+import '../slices/hang_open_question/module.dart';
 import '../slices/notes_in_hand/module.dart';
 import '../slices/phrases_heard/module.dart';
 import '../slices/select_phrase/module.dart';
@@ -24,4 +25,5 @@ List<VerticalSlice> buildSliceRegistry() => const [
   CurrentQuestionSlice(),
   AnswerQuestionSlice(),
   WriteRuleSlice(),
+  HangOpenQuestionSlice(),
 ];

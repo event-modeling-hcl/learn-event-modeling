@@ -1658,6 +1658,7 @@ state_change "write_rule" {
 
 state_change "hang_open_question" {
   description = "Trigger: Eve says “A good wall shows what nobody knows. Write the question, in your own words.” The editor starts with “What happens when the customer declines the price?” and takes at most 180 characters. The learner selects “Hang the pink note”. Precondition: the session writes the open question. The review starts at once."
+  status      = "done"
 
   screen "pink_note" {
     actor  = actor.learner
