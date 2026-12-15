@@ -26,8 +26,10 @@ chapter "one_play_through" {
     A learner opens Eve's workshop, a side-scrolling game about event
     modeling. Eve, an elf, teaches with questions. The learner listens to
     Rosa, the owner of a bicycle repair shop, and to Idris, her mechanic,
-    and finds six facts in their words. The learner hangs the facts in time
-    order on a paper wall, names the decision before each fact, finds where
+    and finds six facts in their words. Eve first names the three roles of
+    the shop: the shop owner, the mechanic, and the customer. The learner
+    hangs the facts in time order on a paper wall, names the decision and
+    its role before each fact, finds where
     the phone number comes from, writes the rule that protects Rosa's money,
     and hangs an open question. Eve then asks again about each topic that
     was hard, with another business. The chapter ends when the learner sees
@@ -71,8 +73,9 @@ bounded_context "workshop" {
   }
 
   field_type "session_id" {
-    type    = "String"
-    example = "session-1"
+    type         = "String"
+    id_attribute = true
+    example      = "session-1"
   }
 
   field_type "expert" {
@@ -210,7 +213,7 @@ bounded_context "workshop" {
     fields    = [field_type.session_id, field_type.expert, field_type.phrase, field_type.eve_question]
   }
 
-  event "workshop_continued" {
+  event "stage_finished" {
     aggregate = aggregate.session
     fields    = [field_type.session_id]
 
@@ -345,7 +348,7 @@ lifecycle "session" {
 
   transition "finish_listening" {
     command = command.continue_workshop.continue_workshop
-    events  = [event.workshop.workshop_continued]
+    events  = [event.workshop.stage_finished]
     before  = [state.listening]
     after   = state.ordering
   }
@@ -359,7 +362,7 @@ lifecycle "session" {
 
   transition "finish_ordering" {
     command = command.continue_workshop.continue_workshop
-    events  = [event.workshop.workshop_continued]
+    events  = [event.workshop.stage_finished]
     before  = [state.ordering]
     after   = state.naming_decisions
   }
@@ -373,7 +376,7 @@ lifecycle "session" {
 
   transition "finish_naming_decisions" {
     command = command.continue_workshop.continue_workshop
-    events  = [event.workshop.workshop_continued]
+    events  = [event.workshop.stage_finished]
     before  = [state.naming_decisions]
     after   = state.finding_information
   }
@@ -387,7 +390,7 @@ lifecycle "session" {
 
   transition "finish_finding_information" {
     command = command.continue_workshop.continue_workshop
-    events  = [event.workshop.workshop_continued]
+    events  = [event.workshop.stage_finished]
     before  = [state.finding_information]
     after   = state.asking_about_rule
   }
@@ -401,7 +404,7 @@ lifecycle "session" {
 
   transition "finish_asking_about_rule" {
     command = command.continue_workshop.continue_workshop
-    events  = [event.workshop.workshop_continued]
+    events  = [event.workshop.stage_finished]
     before  = [state.asking_about_rule]
     after   = state.writing_rule
   }
@@ -415,7 +418,7 @@ lifecycle "session" {
 
   transition "finish_writing_rule" {
     command = command.continue_workshop.continue_workshop
-    events  = [event.workshop.workshop_continued]
+    events  = [event.workshop.stage_finished]
     before  = [state.writing_rule]
     after   = state.asking_about_open_question
   }
@@ -429,7 +432,7 @@ lifecycle "session" {
 
   transition "finish_asking_about_open_question" {
     command = command.continue_workshop.continue_workshop
-    events  = [event.workshop.workshop_continued]
+    events  = [event.workshop.stage_finished]
     before  = [state.asking_about_open_question]
     after   = state.writing_open_question
   }
@@ -450,7 +453,7 @@ lifecycle "session" {
 
   transition "finish_review" {
     command = command.continue_workshop.continue_workshop
-    events  = [event.workshop.workshop_continued]
+    events  = [event.workshop.stage_finished]
     before  = [state.reviewing]
     after   = state.finished
   }
@@ -475,7 +478,7 @@ lifecycle "session" {
 }
 
 state_change "start_workshop" {
-  description = "Trigger: the learner opens the game. Eve says: “Welcome. I am Eve. This shop repairs bicycles, and it wants software. We write no code today. We find out what happens here.” The learner selects “I am ready”. Before that, the learner can ask “What is the paper on the wall?”, and Eve answers that the wall is time, from the first moment on the left to the last one on the right. That answer records nothing."
+  description = "Trigger: the learner opens the game. Eve says: “Welcome. I am Eve. This shop repairs bicycles, and it wants software. We write no code today. We find out what happens here. Three roles act in this shop: the shop owner, Rosa; the mechanic, Idris; and the customer, who brings a bike.” The learner selects “I am ready”. Before that, the learner can ask “What is the paper on the wall?”, and Eve answers that the wall is time, from the first moment on the left to the last one on the right. That answer records nothing. Precondition: no session runs. A reload continues the running session."
 
   screen "welcome" {
     actor = actor.learner
@@ -510,7 +513,7 @@ state_change "start_workshop" {
 state_view "workshop_progress" {
   readmodel "workshop_progress" {
     question = "In which of the seven steps is the learner, and which steps are done?"
-    from     = [event.workshop.workshop_started, event.workshop.workshop_continued, event.workshop.open_question_hung]
+    from     = [event.workshop.workshop_started, event.workshop.stage_finished, event.workshop.open_question_hung]
     to       = [screen.step_bar]
 
     field "current_step" {
@@ -524,7 +527,7 @@ state_view "workshop_progress" {
   }
 
   screen "step_bar" {
-    description = "The header shows the seven steps, the current one bold. A narrow screen shows “Step N of 7: <step>”."
+    description = "The seven steps, the current step, and the steps that are done."
     actor       = actor.learner
 
     field "current_step" {
@@ -539,13 +542,13 @@ state_view "workshop_progress" {
 
   field_source {
     description = "The step of the session stage: listening is Listen, ordering is Order, naming_decisions is Decisions, finding_information is Information, asking_about_rule and writing_rule are Rule, asking_about_open_question and writing_open_question are Open question, reviewing and finished are Review. Before the start, the step is Listen."
-    inputs      = [event.workshop.workshop_started.field.session_id, event.workshop.workshop_continued.field.stage, event.workshop.open_question_hung.field.session_id]
+    inputs      = [event.workshop.workshop_started.field.session_id, event.workshop.stage_finished.field.stage, event.workshop.open_question_hung.field.session_id]
     target      = readmodel.workshop_progress.field.current_step
   }
 
   field_source {
     description = "Each step before the current step, in the order Listen, Order, Decisions, Information, Rule, Open question, Review. When the session is finished, all seven steps are done."
-    inputs      = [event.workshop.workshop_continued.field.stage, event.workshop.open_question_hung.field.session_id]
+    inputs      = [event.workshop.stage_finished.field.stage, event.workshop.open_question_hung.field.session_id]
     target      = readmodel.workshop_progress.field.done_steps
   }
 
@@ -569,7 +572,7 @@ state_view "workshop_progress" {
 
     given {
       examples = [{ session_id = "session-1", stage = "listening" }]
-      event    = event.workshop.workshop_continued
+      event    = event.workshop.stage_finished
     }
 
     then {
@@ -583,7 +586,7 @@ state_view "workshop_progress" {
 
     given {
       examples = [{ session_id = "session-1", stage = "asking_about_open_question" }]
-      event    = event.workshop.workshop_continued
+      event    = event.workshop.stage_finished
     }
 
     given {
@@ -619,7 +622,7 @@ state_view "phrases_heard" {
   }
 
   screen "talk_highlights" {
-    description = "The talk of the expert. A found phrase shows its fact name on an orange mark. A struck phrase is crossed out. Below: “<N> are still hidden.”"
+    description = "The talk of the expert. Each found phrase with its fact name. Each struck phrase as struck. Then: “<N> are still hidden.”"
     actor       = actor.learner
 
     field "expert" {
@@ -751,7 +754,7 @@ state_change "select_phrase" {
   }
 
   scenario "a_mood_is_not_a_fact" {
-    case = "refused_input"
+    case = "alternative_path"
 
     given {
       examples = [{ session_id = "session-1" }]
@@ -770,7 +773,7 @@ state_change "select_phrase" {
   }
 
   scenario "a_color_is_not_a_fact" {
-    case = "refused_input"
+    case = "alternative_path"
 
     given {
       examples = [{ session_id = "session-1" }]
@@ -813,7 +816,7 @@ state_change "continue_workshop" {
 
   command "continue_workshop" {
     aggregate = aggregate.workshop.session
-    to        = [event.workshop.workshop_continued]
+    to        = [event.workshop.stage_finished]
 
     field "session_id" {
       type      = field_type.workshop.session_id
@@ -847,7 +850,7 @@ state_change "continue_workshop" {
 
     then {
       examples = [{ session_id = "session-1", stage = "listening" }]
-      event    = event.workshop.workshop_continued
+      event    = event.workshop.stage_finished
     }
   }
 }
@@ -865,7 +868,7 @@ state_view "notes_in_hand" {
   }
 
   screen "hand_of_notes" {
-    description = "Eve: “Time goes from left to right along the wall. Take a note, then select its place.” The orange notes in the hand. A taken note is raised."
+    description = "Eve: “Time goes from left to right along the wall. Take a note, then select its place.” The fact notes in the hand."
     actor       = actor.learner
 
     field "notes" {
@@ -984,7 +987,7 @@ state_change "hang_fact_note" {
 
     given {
       examples = [{ session_id = "session-1", stage = "listening" }]
-      event    = event.workshop.workshop_continued
+      event    = event.workshop.stage_finished
     }
 
     when {
@@ -999,11 +1002,11 @@ state_change "hang_fact_note" {
   }
 
   scenario "a_note_too_early" {
-    case = "refused_input"
+    case = "alternative_path"
 
     given {
       examples = [{ session_id = "session-1", stage = "listening" }]
-      event    = event.workshop.workshop_continued
+      event    = event.workshop.stage_finished
     }
 
     when {
@@ -1018,11 +1021,11 @@ state_change "hang_fact_note" {
   }
 
   scenario "a_note_too_late" {
-    case = "refused_input"
+    case = "alternative_path"
 
     given {
       examples = [{ session_id = "session-1", stage = "listening" }]
-      event    = event.workshop.workshop_continued
+      event    = event.workshop.stage_finished
     }
 
     when {
@@ -1041,7 +1044,7 @@ state_change "hang_fact_note" {
 
     given {
       examples = [{ session_id = "session-1", stage = "listening" }]
-      event    = event.workshop.workshop_continued
+      event    = event.workshop.stage_finished
     }
 
     when {
@@ -1058,7 +1061,7 @@ state_change "hang_fact_note" {
 state_view "wall" {
   readmodel "wall" {
     question = "What does the paper wall show now?"
-    from     = [event.workshop.fact_note_hung, event.workshop.question_answered, event.workshop.workshop_continued, event.workshop.rule_written, event.workshop.open_question_hung]
+    from     = [event.workshop.fact_note_hung, event.workshop.question_answered, event.workshop.stage_finished, event.workshop.rule_written, event.workshop.open_question_hung]
     to       = [screen.paper_wall]
 
     field "places" {
@@ -1076,7 +1079,7 @@ state_view "wall" {
   }
 
   screen "paper_wall" {
-    description = "A paper wall with six places under six lamps, and an arrow of time from left to right. A lit place has an orange fact note. Above it hangs a blue decision note with its actor. Green list notes hang between places. A white rule note hangs after place 3. A pink note hangs after place 2."
+    description = "Six places in time order, from the first moment to the last. Each place shows its fact when the note hangs there, and the decision before the fact with the role that makes it. The names of the lists between the places. The rule after place 3. The open question after place 2."
     actor       = actor.learner
 
     field "places" {
@@ -1096,16 +1099,17 @@ state_view "wall" {
   field_source {
     description = <<-EOT
       Six places. A place has its fact name when the note hangs there.
-      Decision of each place: 1 Receive the bike (Rosa), 2 Propose a price
-      (Idris), 3 Accept the price (Customer), 4 Start the repair (Idris),
-      5 Finish the repair (Idris), 6 Return the bike (Rosa). The decision
+      Decision of each place, with its role: 1 Receive the bike (Shop owner,
+      Rosa), 2 Propose a price (Mechanic, Idris), 3 Accept the price
+      (Customer), 4 Start the repair (Mechanic, Idris), 5 Finish the repair
+      (Mechanic, Idris), 6 Return the bike (Shop owner, Rosa). The decision
       of place 1 shows after decision_for_bike_received is answered, and of
       place 2 after decision_for_price_proposed. When the stage
       naming_decisions ends, Eve writes all six. List names show after
       source_of_phone_number is answered: Bikes to check after place 1,
       Repairs to start after place 3, Bikes to return after place 5.
     EOT
-    inputs      = [event.workshop.fact_note_hung.field.fact_name, event.workshop.question_answered.field.question_id, event.workshop.workshop_continued.field.stage]
+    inputs      = [event.workshop.fact_note_hung.field.fact_name, event.workshop.question_answered.field.question_id, event.workshop.stage_finished.field.stage]
     target      = readmodel.wall.field.places
   }
 
@@ -1163,18 +1167,18 @@ state_view "wall" {
 
     given {
       examples = [{ session_id = "session-1", stage = "naming_decisions" }]
-      event    = event.workshop.workshop_continued
+      event    = event.workshop.stage_finished
     }
 
     then {
       examples = [{
         places = [
-          { place = 1, fact_name = "Bike received", decision_name = "Receive the bike", decision_actor = "Rosa" },
-          { place = 2, fact_name = "Price proposed", decision_name = "Propose a price", decision_actor = "Idris" },
+          { place = 1, fact_name = "Bike received", decision_name = "Receive the bike", decision_actor = "Shop owner, Rosa" },
+          { place = 2, fact_name = "Price proposed", decision_name = "Propose a price", decision_actor = "Mechanic, Idris" },
           { place = 3, fact_name = "Price accepted", decision_name = "Accept the price", decision_actor = "Customer" },
-          { place = 4, fact_name = "Repair started", decision_name = "Start the repair", decision_actor = "Idris" },
-          { place = 5, fact_name = "Repair finished", decision_name = "Finish the repair", decision_actor = "Idris" },
-          { place = 6, fact_name = "Bike returned", decision_name = "Return the bike", decision_actor = "Rosa" },
+          { place = 4, fact_name = "Repair started", decision_name = "Start the repair", decision_actor = "Mechanic, Idris" },
+          { place = 5, fact_name = "Repair finished", decision_name = "Finish the repair", decision_actor = "Mechanic, Idris" },
+          { place = 6, fact_name = "Bike returned", decision_name = "Return the bike", decision_actor = "Shop owner, Rosa" },
         ]
         rule_note          = false
         open_question_note = false
@@ -1212,7 +1216,7 @@ state_view "wall" {
 state_view "current_question" {
   readmodel "current_question" {
     question = "Which question does the learner answer now, and which of its options are already struck?"
-    from     = [event.workshop.workshop_continued, event.workshop.question_answered, event.workshop.answer_missed, event.workshop.open_question_hung, event.workshop.phrase_struck, event.workshop.fact_note_misplaced, event.workshop.rule_attempt_rejected]
+    from     = [event.workshop.stage_finished, event.workshop.question_answered, event.workshop.answer_missed, event.workshop.open_question_hung, event.workshop.phrase_struck, event.workshop.fact_note_misplaced, event.workshop.rule_attempt_rejected]
     to       = [screen.question_prompt]
 
     field "question_id" {
@@ -1232,7 +1236,7 @@ state_view "current_question" {
   }
 
   screen "question_prompt" {
-    description = "The face of the speaker, the question, and three options. A struck option is crossed out and cannot be selected."
+    description = "The speaker, the question, and three options. A struck option cannot be selected."
     actor       = actor.learner
 
     field "question_id" {
@@ -1267,13 +1271,13 @@ state_view "current_question" {
       missed answer about its topic. Without a mistake, Eve asks
       review_information only. Other stages have no question.
     EOT
-    inputs      = [event.workshop.workshop_continued.field.stage, event.workshop.question_answered.field.question_id, event.workshop.open_question_hung.field.session_id, event.workshop.phrase_struck.field.session_id, event.workshop.fact_note_misplaced.field.session_id, event.workshop.answer_missed.field.topic, event.workshop.rule_attempt_rejected.field.session_id]
+    inputs      = [event.workshop.stage_finished.field.stage, event.workshop.question_answered.field.question_id, event.workshop.open_question_hung.field.session_id, event.workshop.phrase_struck.field.session_id, event.workshop.fact_note_misplaced.field.session_id, event.workshop.answer_missed.field.topic, event.workshop.rule_attempt_rejected.field.session_id]
     target      = readmodel.current_question.field.question_id
   }
 
   field_source {
     description = "The missed options of the current question. A new question starts with none."
-    inputs      = [event.workshop.answer_missed.field.option, event.workshop.question_answered.field.question_id, event.workshop.workshop_continued.field.stage]
+    inputs      = [event.workshop.answer_missed.field.option, event.workshop.question_answered.field.question_id, event.workshop.stage_finished.field.stage]
     target      = readmodel.current_question.field.struck_options
   }
 
@@ -1288,7 +1292,7 @@ state_view "current_question" {
 
     given {
       examples = [{ session_id = "session-1", stage = "ordering" }]
-      event    = event.workshop.workshop_continued
+      event    = event.workshop.stage_finished
     }
 
     then {
@@ -1302,7 +1306,7 @@ state_view "current_question" {
 
     given {
       examples = [{ session_id = "session-1", stage = "ordering" }]
-      event    = event.workshop.workshop_continued
+      event    = event.workshop.stage_finished
     }
 
     given {
@@ -1363,9 +1367,10 @@ state_change "answer_question" {
     wrong option is struck, gives Eve's question, and is a mistake about
     the topic of the question. The question content:
     decision_for_bike_received (Eve, topic command): “Orange notes are
-    facts. A decision of a person comes before each fact. Which decision
-    leads to Bike received?” Open the form: “Is anything decided when a
-    form opens?” / Receive the bike, correct: “Yes. It is an order in the
+    facts. A decision comes before each fact. In this shop, a person in a
+    role makes it; in other systems, the software can decide. Which
+    decision leads to Bike received?” Open the form: “Is anything decided
+    when a form opens?” / Receive the bike, correct: “Yes. It is an order in the
     present. The fact is in the past.” / Bike received: “This already
     happened. What did Rosa want to do one moment before?”
     decision_for_price_proposed (Eve, topic command): “And which decision
@@ -1442,7 +1447,7 @@ state_change "answer_question" {
 
     given {
       examples = [{ session_id = "session-1", stage = "ordering" }]
-      event    = event.workshop.workshop_continued
+      event    = event.workshop.stage_finished
     }
 
     when {
@@ -1457,11 +1462,11 @@ state_change "answer_question" {
   }
 
   scenario "a_form_decides_nothing" {
-    case = "refused_input"
+    case = "alternative_path"
 
     given {
       examples = [{ session_id = "session-1", stage = "ordering" }]
-      event    = event.workshop.workshop_continued
+      event    = event.workshop.stage_finished
     }
 
     when {
@@ -1480,7 +1485,7 @@ state_change "answer_question" {
 
     given {
       examples = [{ session_id = "session-1", stage = "naming_decisions" }]
-      event    = event.workshop.workshop_continued
+      event    = event.workshop.stage_finished
     }
 
     when {
@@ -1495,11 +1500,11 @@ state_change "answer_question" {
   }
 
   scenario "a_guess_looks_like_a_fact" {
-    case = "refused_input"
+    case = "alternative_path"
 
     given {
       examples = [{ session_id = "session-1", stage = "writing_rule" }]
-      event    = event.workshop.workshop_continued
+      event    = event.workshop.stage_finished
     }
 
     when {
@@ -1560,7 +1565,7 @@ state_change "write_rule" {
 
     given {
       examples = [{ session_id = "session-1", stage = "asking_about_rule" }]
-      event    = event.workshop.workshop_continued
+      event    = event.workshop.stage_finished
     }
 
     when {
@@ -1575,11 +1580,11 @@ state_change "write_rule" {
   }
 
   scenario "rosa_loses_the_money_again" {
-    case = "refused_input"
+    case = "alternative_path"
 
     given {
       examples = [{ session_id = "session-1", stage = "asking_about_rule" }]
-      event    = event.workshop.workshop_continued
+      event    = event.workshop.stage_finished
     }
 
     when {
@@ -1594,11 +1599,11 @@ state_change "write_rule" {
   }
 
   scenario "a_list_changes_nothing" {
-    case = "refused_input"
+    case = "alternative_path"
 
     given {
       examples = [{ session_id = "session-1", stage = "asking_about_rule" }]
-      event    = event.workshop.workshop_continued
+      event    = event.workshop.stage_finished
     }
 
     when {
@@ -1617,7 +1622,7 @@ state_change "write_rule" {
 
     given {
       examples = [{ session_id = "session-1", stage = "asking_about_rule" }]
-      event    = event.workshop.workshop_continued
+      event    = event.workshop.stage_finished
     }
 
     when {
@@ -1666,7 +1671,7 @@ state_change "hang_open_question" {
 
     given {
       examples = [{ session_id = "session-1", stage = "asking_about_open_question" }]
-      event    = event.workshop.workshop_continued
+      event    = event.workshop.stage_finished
     }
 
     when {
@@ -1685,7 +1690,7 @@ state_change "hang_open_question" {
 
     given {
       examples = [{ session_id = "session-1", stage = "asking_about_open_question" }]
-      event    = event.workshop.workshop_continued
+      event    = event.workshop.stage_finished
     }
 
     when {
@@ -1703,7 +1708,7 @@ state_change "hang_open_question" {
 state_view "workshop_result" {
   readmodel "workshop_result" {
     question = "What must the learner think about again, and what is the event model file of the shop?"
-    from     = [event.workshop.workshop_continued, event.workshop.phrase_struck, event.workshop.fact_note_misplaced, event.workshop.answer_missed, event.workshop.rule_attempt_rejected, event.workshop.open_question_hung]
+    from     = [event.workshop.stage_finished, event.workshop.phrase_struck, event.workshop.fact_note_misplaced, event.workshop.answer_missed, event.workshop.rule_attempt_rejected, event.workshop.open_question_hung]
     to       = [screen.result_panel]
 
     field "topics_to_rethink" {
@@ -1717,7 +1722,7 @@ state_view "workshop_result" {
   }
 
   screen "result_panel" {
-    description = "Eve: “The wall is lit. Think again tomorrow about <topics>.” or “You made no mistake.”, then “This is the event model of the shop, and it is a real file.” “Copy the .em.hcl file” copies the file. When the browser blocks the copy, the file text opens for selection. “Read the file” shows it. “The shop and its people are invented.” The wall zooms out to show all of it."
+    description = "Eve: “The wall is lit. Think again tomorrow about <topics>.” or “You made no mistake.”, then “This is the event model of the shop, and it is a real file.” “Copy the .em.hcl file” copies the file. When the browser blocks the copy, the file text opens for selection. “Read the file” shows it. “The shop and its people are invented.” The whole wall."
     actor       = actor.learner
 
     field "topics_to_rethink" {
@@ -1732,7 +1737,7 @@ state_view "workshop_result" {
 
   field_source {
     description = "After the review: each topic with a mistake, in the order of its first mistake. fact: what an event is. order: the order of events. command: what a command is. information: where information comes from. rule: how to find a rule. open_question: what to do with an open question. Review mistakes are not listed."
-    inputs      = [event.workshop.workshop_continued.field.stage, event.workshop.phrase_struck.field.session_id, event.workshop.fact_note_misplaced.field.session_id, event.workshop.answer_missed.field.topic, event.workshop.rule_attempt_rejected.field.session_id]
+    inputs      = [event.workshop.stage_finished.field.stage, event.workshop.phrase_struck.field.session_id, event.workshop.fact_note_misplaced.field.session_id, event.workshop.answer_missed.field.topic, event.workshop.rule_attempt_rejected.field.session_id]
     target      = readmodel.workshop_result.field.topics_to_rethink
   }
 
@@ -1762,7 +1767,7 @@ state_view "workshop_result" {
 
     given {
       examples = [{ session_id = "session-1", stage = "reviewing" }]
-      event    = event.workshop.workshop_continued
+      event    = event.workshop.stage_finished
     }
 
     then {
@@ -1781,7 +1786,7 @@ state_view "workshop_result" {
 
     given {
       examples = [{ session_id = "session-1", stage = "reviewing" }]
-      event    = event.workshop.workshop_continued
+      event    = event.workshop.stage_finished
     }
 
     then {
@@ -1792,7 +1797,7 @@ state_view "workshop_result" {
 }
 
 state_change "restart_workshop" {
-  description = "Trigger: the learner selects Restart in the header at any time, or “Play again” on the result. The session ends, and Eve says welcome again. A new session starts when the learner is ready."
+  description = "Trigger: the learner selects Restart at any time, or “Play again” on the result. Precondition: a session runs. The session ends, and Eve says welcome again. A new session starts when the learner is ready."
 
   screen "restart_button" {
     actor = actor.learner
@@ -1871,6 +1876,23 @@ evidence "review_selection" {
 decision "presentation_is_not_recorded" {
   statement = "Walking along the wall, the camera, the voice of the browser, the animations, the copy to the clipboard, and a Continue that only closes Eve's reply record no fact."
   reason    = "They change only what the learner sees now. A reload of the game shows the same session without them."
+}
+
+decision "roles_before_facts" {
+  statement = "Eve names the three roles in the welcome, before the learner listens: the shop owner (Rosa), the mechanic (Idris), and the customer. The wall shows the role before the name of the person."
+  reason    = "The method starts at roles. The game keeps seven steps, so Eve catalogs the roles, and the learner meets them before the first fact."
+  on        = workflow.start_workshop
+}
+
+decision "facts_filtered_at_selection" {
+  statement = "Eve answers each selected phrase at once: a fact gets its name, and any other phrase is struck with a question."
+  reason    = "The talk of the experts is the free brainstorm, and one learner selects from it. An answer at once teaches what a fact is before the next selection. A group workshop names events freely first and filters them afterwards."
+  on        = workflow.select_phrase
+}
+
+decision "screens_hold_content_only" {
+  statement = "The screens of this model name what the learner sees. The look of the game, such as the colors of the notes, the lamps, the marks, and the zoom, stays in the game file."
+  reason    = "A screen describes content, never layout."
 }
 
 decision "continue_only_when_ready" {

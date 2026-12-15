@@ -8,6 +8,7 @@ board {
     workflow.receive_bike,
     workflow.bikes_to_check,
     workflow.propose_price,
+    workflow.price_to_accept,
     workflow.accept_price,
     workflow.repairs_to_start,
     workflow.start_repair,
@@ -23,10 +24,12 @@ chapter "from_received_to_returned" {
     the price. The chapter ends when the customer has the bike again.
     Six facts, in time order: Bike received, Price proposed, Price accepted,
     Repair started, Repair finished, Bike returned. Before each fact, one
-    person decides: Rosa receives and returns the bike, Idris proposes the
-    price and starts and finishes the repair, and the customer accepts the
-    price. Three lists show the work: bikes to check and repairs to start
-    for Idris, and bikes to return, with the phone number, for Rosa.
+    role decides: the shop owner (Rosa) receives and returns the bike, the
+    mechanic (Idris) proposes the price and starts and finishes the repair,
+    and the customer accepts the price. Four lists show the work: bikes to
+    check and repairs to start for the mechanic, the price to accept for the
+    customer, and bikes to return, with the phone number, for the shop
+    owner.
     Rule: no repair without an accepted price. Open: what happens when the
     customer declines the price.
   EOT
@@ -34,6 +37,7 @@ chapter "from_received_to_returned" {
     workflow.receive_bike,
     workflow.bikes_to_check,
     workflow.propose_price,
+    workflow.price_to_accept,
     workflow.accept_price,
     workflow.repairs_to_start,
     workflow.start_repair,
@@ -44,17 +48,17 @@ chapter "from_received_to_returned" {
 }
 
 actor "shop_owner" {
-  description   = "Rosa owns the shop. She receives and returns the bikes."
+  description   = "The owner of the shop, Rosa in this shop. Receives and returns the bikes, and calls the customer when a bike is ready. Cannot propose a price, and cannot start or finish a repair."
   auth_required = true
 }
 
 actor "mechanic" {
-  description   = "Idris checks and repairs the bikes."
+  description   = "The mechanic, Idris in this shop. Checks a bike, proposes its price, and starts and finishes the repair. Cannot accept a price for the customer, and cannot start a repair without an accepted price."
   auth_required = true
 }
 
 actor "customer" {
-  description   = "A customer owns a bike and pays for the repair."
+  description   = "A person who brings a bike to the shop and accepts the proposed price. Cannot propose a price, and cannot start or finish a repair."
   auth_required = false
 }
 
@@ -67,8 +71,9 @@ bounded_context "repair_shop" {
   }
 
   field_type "ticket_number" {
-    type    = "String"
-    example = "T-17"
+    type         = "String"
+    id_attribute = true
+    example      = "T-17"
   }
 
   field_type "customer_name" {
@@ -322,9 +327,8 @@ evidence "nobody_knows_the_answer" {
 }
 
 evidence "ticket_name_problem_and_price" {
-  certainty = "stated"
-  location  = "script: const MODEL"
-  source    = evidence_source.game_file
+  certainty = "assumed"
+  location  = "Eve's workshop: no expert names the ticket number, the name, the problem, or the amount of the price."
   on        = aggregate.repair_shop.repair
 }
 
@@ -348,14 +352,15 @@ decision "no_repair_without_accepted_price" {
 hotspot "customer_declines_the_price" {
   description = "No expert told us. Rosa: “Hm. I never thought about it. I must talk with Idris first.” The answer can add a path that returns a bike without a repair."
   status      = "open"
-  category    = "rule"
+  kind        = "question"
+  category    = "next"
   question    = "What happens when the customer declines the price?"
-  options     = ["The customer pays 20 euros for the check.", "The customer pays nothing."]
+  options     = ["The customer pays 20 euros for the check.", "The customer pays nothing.", "Leave it"]
   on          = command.accept_price.accept_price
 }
 
 state_change "receive_bike" {
-  description = "Trigger: a customer comes in with a bike. Rosa receives it and writes down the ticket number, the name, the phone number, and the problem."
+  description = "Trigger: a customer comes in with a bike. Rosa receives it and writes down the ticket number, the name, the phone number, and the problem. Precondition: none. This step starts the chapter."
 
   screen "receive_bike_form" {
     actor = actor.shop_owner
@@ -379,7 +384,7 @@ state_change "receive_bike" {
     to = [event.repair_shop.bike_received]
   }
 
-  scenario "bike_received_after_the_command" {
+  scenario "rosa_receives_the_bike" {
     case = "happy_path"
 
     when {
@@ -398,7 +403,8 @@ state_view "bikes_to_check" {
   description = "Idris sees each received bike that has no price yet."
 
   readmodel "bikes_to_check" {
-    question = "Which bikes need a price?"
+    description = "Bike Received adds a row with the ticket number and the problem. Price Proposed removes the row."
+    question    = "Which bikes need a price?"
     fields = [
       field_type.repair_shop.ticket_number,
       field_type.repair_shop.problem,
@@ -470,7 +476,7 @@ state_change "propose_price" {
     to = [event.repair_shop.price_proposed]
   }
 
-  scenario "price_proposed_after_the_command" {
+  scenario "idris_proposes_a_price" {
     case = "happy_path"
 
     given {
@@ -490,8 +496,64 @@ state_change "propose_price" {
   }
 }
 
+state_view "price_to_accept" {
+  description = "The customer sees the price that Idris proposed for the bike, before saying yes."
+
+  readmodel "price_to_accept" {
+    description = "Price Proposed adds a row with the ticket number and the price. Price Accepted removes the row."
+    question    = "Which price does the customer accept?"
+    fields = [
+      field_type.repair_shop.ticket_number,
+      field_type.repair_shop.price,
+    ]
+    from = [event.repair_shop.price_proposed, event.repair_shop.price_accepted]
+    to   = [screen.price_to_accept_list]
+  }
+
+  screen "price_to_accept_list" {
+    actor = actor.customer
+    fields = [
+      field_type.repair_shop.ticket_number,
+      field_type.repair_shop.price,
+    ]
+  }
+
+  scenario "a_price_appears" {
+    case = "appear"
+
+    given {
+      examples = [{ ticket_number = "T-17", price = 180 }]
+      event    = event.repair_shop.price_proposed
+    }
+
+    then {
+      examples  = [{ ticket_number = "T-17", price = 180 }]
+      readmodel = readmodel.price_to_accept
+    }
+  }
+
+  scenario "the_accepted_price_disappears" {
+    case = "disappear"
+
+    given {
+      examples = [{ ticket_number = "T-17", price = 180 }]
+      event    = event.repair_shop.price_proposed
+    }
+
+    given {
+      examples = [{ ticket_number = "T-17" }]
+      event    = event.repair_shop.price_accepted
+    }
+
+    then {
+      expect_empty_list = true
+      readmodel         = readmodel.price_to_accept
+    }
+  }
+}
+
 state_change "accept_price" {
-  description = "Trigger: the customer says yes to the price. Precondition: Idris proposed a price. What happens when the customer says no is an open question."
+  description = "Trigger: the customer sees the proposed price and says yes. Precondition: Idris proposed a price. What happens when the customer says no is an open question."
 
   screen "accept_price_form" {
     actor = actor.customer
@@ -509,7 +571,7 @@ state_change "accept_price" {
     to = [event.repair_shop.price_accepted]
   }
 
-  scenario "price_accepted_after_the_command" {
+  scenario "the_customer_says_yes" {
     case = "happy_path"
 
     given {
@@ -532,13 +594,32 @@ state_change "accept_price" {
       event    = event.repair_shop.price_accepted
     }
   }
+
+  scenario "no_yes_before_a_price" {
+    case = "state_violation"
+
+    given {
+      examples = [{ ticket_number = "T-17", customer_name = "Samira", customer_phone = "555-0142", problem = "The brake makes a noise." }]
+      event    = event.repair_shop.bike_received
+    }
+
+    when {
+      examples = [{ ticket_number = "T-17" }]
+      command  = command.accept_price
+    }
+
+    then {
+      error = "Nobody has proposed a price."
+    }
+  }
 }
 
 state_view "repairs_to_start" {
   description = "Idris sees each bike whose customer accepted the price and whose repair has not started."
 
   readmodel "repairs_to_start" {
-    question = "Which repairs can start?"
+    description = "Bike Received gives the problem of the ticket. Price Accepted adds the row. Repair Started removes the row."
+    question    = "Which repairs can start?"
     fields = [
       field_type.repair_shop.ticket_number,
       field_type.repair_shop.problem,
@@ -618,7 +699,7 @@ state_change "start_repair" {
     to = [event.repair_shop.repair_started]
   }
 
-  scenario "repair_started_after_the_command" {
+  scenario "idris_starts_after_a_yes" {
     case = "happy_path"
 
     given {
@@ -694,7 +775,7 @@ state_change "finish_repair" {
     to = [event.repair_shop.repair_finished]
   }
 
-  scenario "repair_finished_after_the_command" {
+  scenario "idris_finishes_the_repair" {
     case = "happy_path"
 
     given {
@@ -727,13 +808,42 @@ state_change "finish_repair" {
       event    = event.repair_shop.repair_finished
     }
   }
+
+  scenario "no_finish_before_the_start" {
+    case = "state_violation"
+
+    given {
+      examples = [{ ticket_number = "T-17", customer_name = "Samira", customer_phone = "555-0142", problem = "The brake makes a noise." }]
+      event    = event.repair_shop.bike_received
+    }
+
+    given {
+      examples = [{ ticket_number = "T-17", price = 180 }]
+      event    = event.repair_shop.price_proposed
+    }
+
+    given {
+      examples = [{ ticket_number = "T-17" }]
+      event    = event.repair_shop.price_accepted
+    }
+
+    when {
+      examples = [{ ticket_number = "T-17" }]
+      command  = command.finish_repair
+    }
+
+    then {
+      error = "The repair has not started."
+    }
+  }
 }
 
 state_view "bikes_to_return" {
   description = "When a bike is ready, Rosa looks at her list and calls the customer. The list shows the phone number from the fact Bike received."
 
   readmodel "bikes_to_return" {
-    question = "Which bikes are ready, and whom do I call?"
+    description = "Bike Received gives the name and the phone number of the ticket. Repair Finished adds the row. Bike Returned removes the row."
+    question    = "Which bikes are ready, and whom do I call?"
     fields = [
       field_type.repair_shop.ticket_number,
       field_type.repair_shop.customer_name,
@@ -797,7 +907,7 @@ state_view "bikes_to_return" {
 }
 
 state_change "return_bike" {
-  description = "Trigger: the bike is on Rosa's list of bikes to return. At the end, Rosa gives the bike back. The chapter ends."
+  description = "Trigger: the bike is on Rosa's list of bikes to return. At the end, Rosa gives the bike back. Precondition: the repair is finished. A return without a repair waits for the answer to the open question. The chapter ends."
 
   screen "return_bike_form" {
     actor = actor.shop_owner
@@ -815,7 +925,7 @@ state_change "return_bike" {
     to = [event.repair_shop.bike_returned]
   }
 
-  scenario "bike_returned_after_the_command" {
+  scenario "rosa_gives_the_bike_back" {
     case = "happy_path"
 
     given {
