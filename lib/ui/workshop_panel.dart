@@ -1,0 +1,377 @@
+import 'package:jaspr/dom.dart';
+import 'package:jaspr/jaspr.dart';
+
+import '../bounded_contexts/workshop/api.dart';
+import '../composition/workshop_controller.dart';
+import 'workshop_content.dart';
+import 'workshop_svg.dart';
+
+/// Bottom dialogue and interaction panel driven by the six read-model slices.
+class WorkshopPanel extends StatelessComponent {
+  const WorkshopPanel({
+    super.key,
+    required this.snapshot,
+    required this.goalSpeaker,
+    required this.nearGoal,
+    required this.standingSlot,
+    required this.selectedHandNote,
+    required this.whyMessage,
+    required this.yesMessage,
+    required this.activeSpeaker,
+    required this.gwtSelection,
+    required this.pinkDraft,
+    required this.copyStatus,
+    required this.fileOpen,
+    required this.onStart,
+    required this.onAskWall,
+    required this.onWalkToGoal,
+    required this.onSelectPhrase,
+    required this.onSelectHandNote,
+    required this.onHangAtSlot,
+    required this.onAnswerOption,
+    required this.onSelectGwt,
+    required this.onTryRule,
+    required this.onPinkChanged,
+    required this.onHangOpenQuestion,
+    required this.onContinue,
+    required this.onCopyFile,
+    required this.onRestart,
+  });
+
+  final WorkshopSnapshot snapshot;
+  final String goalSpeaker;
+  final bool nearGoal;
+  final int standingSlot;
+  final String? selectedHandNote;
+  final String whyMessage;
+  final String yesMessage;
+  final String activeSpeaker;
+  final List<int?> gwtSelection;
+  final String pinkDraft;
+  final String copyStatus;
+  final bool fileOpen;
+
+  final VoidCallback onStart;
+  final VoidCallback onAskWall;
+  final VoidCallback onWalkToGoal;
+  final void Function(String expert, String phrase) onSelectPhrase;
+  final void Function(String factName) onSelectHandNote;
+  final void Function(int zeroBasedSlot) onHangAtSlot;
+  final void Function(String questionId, String option) onAnswerOption;
+  final void Function(int col, int idx) onSelectGwt;
+  final VoidCallback onTryRule;
+  final void Function(String value) onPinkChanged;
+  final VoidCallback onHangOpenQuestion;
+  final VoidCallback onContinue;
+  final VoidCallback onCopyFile;
+  final VoidCallback onRestart;
+
+  @override
+  Component build(BuildContext context) {
+    final (speaker, words, body) = _buildContent();
+    return section(
+      id: 'panel',
+      attributes: {'aria-live': 'polite'},
+      [
+        div(id: 'in', [
+          div(id: 'face', classes: speaker, [RawText(portraitSvg(speaker))]),
+          div(id: 'say', [
+            h2([.text(speakerNames[speaker] ?? 'Eve')]),
+            p(classes: 'words', words),
+            if (yesMessage.isNotEmpty)
+              p(classes: 'why yes', [.text(yesMessage)])
+            else if (whyMessage.isNotEmpty)
+              p(classes: 'why', [.text('${speaker == 'eve' ? '' : 'Eve asks: '}$whyMessage')]),
+            ...body,
+          ]),
+        ]),
+      ],
+    );
+  }
+
+  (String, List<Component>, List<Component>) _buildContent() {
+    final stage = snapshot.stage;
+    if (!nearGoal && (goalSpeaker == 'rosa' || goalSpeaker == 'idris')) {
+      final name = goalSpeaker == 'rosa' ? 'Rosa' : 'Idris';
+      final List<Component> words = switch (stage) {
+        SessionLifecycleState.listening => <Component>[
+          .text('Two people know this shop. Each one knows a different half. '),
+          b([.text('Listen to $name.')]),
+        ],
+        SessionLifecycleState.findingInformation => <Component>[
+          .text('Rosa needs something from us. '),
+          b([.text('Go to Rosa.')]),
+        ],
+        _ => <Component>[
+          .text('Idris looks unhappy. '),
+          b([.text('Ask him what is wrong.')]),
+        ],
+      };
+      return (
+        'eve',
+        words,
+        [
+          div(classes: 'row', [
+            button(type: .button, classes: 'go', onClick: onWalkToGoal, [.text('Go to $name')]),
+          ]),
+          p(classes: 'small', [.text('You can also walk with the arrow keys, or select a person.')]),
+        ],
+      );
+    }
+
+    if (stage == null) {
+      return (
+        'eve',
+        [
+          .text(welcomePromptPrefix),
+          b([.text(welcomePromptBold)]),
+          .text(welcomePromptSuffix),
+        ],
+        [
+          div(classes: 'row', [
+            button(type: .button, classes: 'go', onClick: onStart, [.text('I am ready')]),
+            if (yesMessage.isEmpty)
+              button(type: .button, onClick: onAskWall, [.text('What is the paper on the wall?')]),
+          ]),
+        ],
+      );
+    }
+
+    if (stage == SessionLifecycleState.listening) {
+      if (goalSpeaker == 'eve') {
+        return (
+          'eve',
+          [
+            .text(
+              'You hold six facts in your hand. Each one happened, and each one changed the shop. Now they need an order.',
+            ),
+          ],
+          [
+            div(classes: 'row', [
+              button(type: .button, classes: 'go', onClick: onContinue, [.text('Hang them on the wall')]),
+            ]),
+          ],
+        );
+      }
+      final heardState = goalSpeaker == 'rosa' ? snapshot.rosaPhrases : snapshot.idrisPhrases;
+      final heardByPhrase = {for (final h in heardState.heard) h.phrase: h};
+      final segments = expertTalks[goalSpeaker] ?? const [];
+      return (
+        goalSpeaker,
+        [
+          for (final seg in segments)
+            switch (seg) {
+              TalkText(:final text) => .text(text),
+              TalkPhrase(:final phrase) => _phraseButton(goalSpeaker, phrase, heardByPhrase[phrase]),
+            },
+        ],
+        [
+          p(classes: 'small', [
+            .text(
+              'Select the words that tell a fact: something happened, and it changed the shop. '
+              '${heardState.hiddenFactCount} are still hidden.',
+            ),
+          ]),
+        ],
+      );
+    }
+
+    if (stage == SessionLifecycleState.ordering) {
+      final notes = snapshot.notesInHand.notes;
+      if (notes.isEmpty) {
+        return (
+          'eve',
+          [.text('Look at the light. You can now walk through the whole story of one repair, from left to right.')],
+          [
+            div(classes: 'row', [
+              button(type: .button, classes: 'go', onClick: onContinue, [.text('Continue')]),
+            ]),
+          ],
+        );
+      }
+      final slotEmpty = standingSlot >= 0 && standingSlot < 6 && snapshot.wall.places[standingSlot].factName == null;
+      return (
+        'eve',
+        [
+          .text('Time goes from left to right along the wall. '),
+          b([.text('Take a note, then select its place.')]),
+        ],
+        [
+          div(classes: 'row hand', [
+            for (final note in notes)
+              button(
+                type: .button,
+                attributes: {'aria-pressed': '${selectedHandNote == note.value}'},
+                onClick: () => onSelectHandNote(note.value),
+                [.text(note.value)],
+              ),
+          ]),
+          if (selectedHandNote != null && slotEmpty)
+            div(classes: 'row', [
+              button(
+                type: .button,
+                classes: 'go',
+                onClick: () => onHangAtSlot(standingSlot),
+                [.text('Hang it here, at place ${standingSlot + 1}')],
+              ),
+            ]),
+        ],
+      );
+    }
+
+    if (stage == SessionLifecycleState.writingRule) {
+      final done = yesMessage.isNotEmpty || snapshot.wall.ruleNote;
+      return (
+        'eve',
+        [
+          .text('Now write the rule, so that nobody can read it in two ways. '),
+          b([.text("Protect Rosa's money.")]),
+        ],
+        done
+            ? [
+                div(classes: 'row', [
+                  button(type: .button, classes: 'go', onClick: onContinue, [.text('Continue')]),
+                ]),
+              ]
+            : [
+                div(classes: 'gwt', [
+                  for (var col = 0; col < gwtRuleColumns.length; col++)
+                    div([
+                      h3([.text(gwtRuleColumns[col].heading)]),
+                      div(classes: 'pick', [
+                        for (var i = 0; i < gwtRuleColumns[col].options.length; i++)
+                          button(
+                            type: .button,
+                            attributes: {'aria-pressed': '${gwtSelection[col] == i}'},
+                            onClick: () => onSelectGwt(col, i),
+                            [.text(gwtRuleColumns[col].options[i])],
+                          ),
+                      ]),
+                    ]),
+                ]),
+                div(classes: 'row', [
+                  button(
+                    type: .button,
+                    classes: 'go',
+                    disabled: gwtSelection.contains(null),
+                    onClick: onTryRule,
+                    [.text('Try the rule')],
+                  ),
+                ]),
+              ],
+      );
+    }
+
+    if (stage == SessionLifecycleState.writingOpenQuestion) {
+      return (
+        'eve',
+        [.text('A good wall shows what nobody knows. Write the question, in your own words.')],
+        [
+          label(htmlFor: 'pink', [.text('Your open question')]),
+          textarea(
+            id: 'pink',
+            rows: 2,
+            attributes: {'maxlength': '180'},
+            onInput: onPinkChanged,
+            [.text(pinkDraft)],
+          ),
+          div(classes: 'row', [
+            button(type: .button, classes: 'go', onClick: onHangOpenQuestion, [.text('Hang the pink note')]),
+          ]),
+        ],
+      );
+    }
+
+    if (stage == SessionLifecycleState.finished) {
+      final topics = snapshot.result.topicsToRethink;
+      final summaryText = topics.isEmpty
+          ? 'You made no mistake.'
+          : 'Think again tomorrow about ${_joinTopics(topics)}.';
+      return (
+        'eve',
+        [.text('The wall is lit. $summaryText This is the event model of the shop, and it is a real file.')],
+        [
+          div(classes: 'row', [
+            button(type: .button, classes: 'go', onClick: onCopyFile, [.text('Copy the .em.hcl file')]),
+            button(type: .button, onClick: onRestart, [.text('Play again')]),
+            if (copyStatus.isNotEmpty)
+              span(
+                id: 'ok',
+                attributes: {'role': 'status'},
+                styles: const Styles(alignSelf: .center),
+                [.text(copyStatus)],
+              ),
+          ]),
+          details(id: 'file', open: fileOpen, [
+            summary([.text('Read the file')]),
+            pre(attributes: {'tabindex': '0'}, [.text(snapshot.result.modelFile)]),
+          ]),
+          p(classes: 'small', [.text('The shop and its people are invented.')]),
+        ],
+      );
+    }
+
+    // Question stages: namingDecisions, findingInformation, askingAboutRule, askingAboutOpenQuestion, reviewing.
+    final activeQId = yesMessage.isNotEmpty
+        ? (snapshot.lastAnsweredQuestionId ?? snapshot.currentQuestion.questionId?.value)
+        : (snapshot.currentQuestion.questionId?.value ?? snapshot.lastAnsweredQuestionId);
+    final spec = activeQId == null ? null : questionPrompts[activeQId];
+    if (spec == null) {
+      return (
+        'eve',
+        [.text('Continue to the next step.')],
+        [
+          div(classes: 'row', [
+            button(type: .button, classes: 'go', onClick: onContinue, [.text('Continue')]),
+          ]),
+        ],
+      );
+    }
+    final struck = {for (final opt in snapshot.currentQuestion.struckOptions) opt.value};
+    final intro = snapshot.currentQuestion.reviewIntro;
+    final words = <Component>[
+      if (intro != null && yesMessage.isEmpty) .text('$intro '),
+      for (final (text, isBold) in spec.parts) isBold ? b([.text(text)]) : Component.text(text),
+    ];
+    final showContinue = yesMessage.isNotEmpty || snapshot.currentQuestion.questionId == null;
+    return (
+      spec.speaker,
+      words,
+      showContinue
+          ? [
+              div(classes: 'row', [
+                button(type: .button, classes: 'go', onClick: onContinue, [.text('Continue')]),
+              ]),
+            ]
+          : [
+              div(classes: 'row', [
+                for (final opt in spec.options)
+                  button(
+                    type: .button,
+                    disabled: struck.contains(opt),
+                    onClick: () => onAnswerOption(activeQId!, opt),
+                    [.text(opt)],
+                  ),
+              ]),
+            ],
+    );
+  }
+
+  Component _phraseButton(String expert, String phrase, HeardPhrase? heard) {
+    final isGot = heard != null && !heard.struck;
+    final isStruck = heard != null && heard.struck;
+    final cls = isGot ? 'ph got' : (isStruck ? 'ph no' : 'ph');
+    return button(
+      type: .button,
+      classes: cls,
+      disabled: isGot || isStruck,
+      onClick: () => onSelectPhrase(expert, phrase),
+      [.text(isGot ? (heard.factName ?? phrase) : phrase)],
+    );
+  }
+
+  String _joinTopics(List<String> topics) {
+    if (topics.length == 1) return topics.first;
+    return '${topics.sublist(0, topics.length - 1).join(', ')} and ${topics.last}';
+  }
+}
