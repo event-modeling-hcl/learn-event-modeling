@@ -9,6 +9,8 @@ import 'bounded_contexts/workshop/api.dart';
 import 'composition/workshop_controller.dart';
 import 'platform/browser/local_storage_json_storage.dart';
 import 'platform/event_store/json_event_store.dart';
+import 'ui/event_store_sidebar.dart';
+import 'ui/help_overlay.dart';
 import 'ui/voice_player.dart';
 import 'ui/workshop_content.dart';
 import 'ui/workshop_panel.dart';
@@ -36,8 +38,13 @@ class _AppState extends State<App> {
   List<int?> _gwtSelection = [null, null, null];
   String _pinkDraft = defaultOpenQuestion;
   String _copyStatus = '';
+  String _jsonCopyStatus = '';
   bool _fileOpen = false;
+  bool _sidebarOpen = false;
+  EventSidebarTab _sidebarTab = EventSidebarTab.events;
+  bool _helpOpen = false;
   String _lastSpoken = '';
+  StreamSubscription<web.KeyboardEvent>? _globalKeySub;
 
   @override
   void initState() {
@@ -49,7 +56,34 @@ class _AppState extends State<App> {
       decode: decodeWorkshopEvent,
     );
     _controller = WorkshopController(eventStore: store);
+    _globalKeySub = web.EventStreamProviders.keyDownEvent.forTarget(web.window).listen(_onGlobalKeyDown);
     unawaited(_reload(restoreReply: true));
+  }
+
+  @override
+  void dispose() {
+    _globalKeySub?.cancel();
+    super.dispose();
+  }
+
+  void _onGlobalKeyDown(web.KeyboardEvent e) {
+    if (e.key == 'Escape') {
+      if (_helpOpen) {
+        setState(() => _helpOpen = false);
+      } else if (_sidebarOpen) {
+        setState(() => _sidebarOpen = false);
+      }
+      return;
+    }
+    final target = e.target;
+    if (target != null && target.isA<web.Element>()) {
+      final tag = (target as web.Element).tagName.toUpperCase();
+      if (tag == 'TEXTAREA' || tag == 'INPUT') return;
+    }
+    if (e.key == '?') {
+      e.preventDefault();
+      setState(() => _helpOpen = !_helpOpen);
+    }
   }
 
   Future<void> _reload({bool restoreReply = false}) async {
@@ -248,6 +282,16 @@ class _AppState extends State<App> {
     }
   }
 
+  Future<void> _onCopyEventJson() async {
+    final text = _snapshot?.rawJson ?? '[]';
+    try {
+      await web.window.navigator.clipboard.writeText(text).toDart;
+      setState(() => _jsonCopyStatus = 'Copied.');
+    } catch (_) {
+      setState(() => _jsonCopyStatus = 'Copy blocked.');
+    }
+  }
+
   Future<void> _onRestart() async {
     final sid = _snapshot?.activeSessionId;
     if (sid != null) {
@@ -287,7 +331,7 @@ class _AppState extends State<App> {
   Component build(BuildContext context) {
     final snap = _snapshot;
     if (snap == null) {
-      return main_([
+      return main_(classes: _sidebarOpen ? 'with-drawer' : null, [
         header([
           h1([.text("Eve's workshop")]),
         ]),
@@ -301,7 +345,7 @@ class _AppState extends State<App> {
     final nearGoal = _isNearGoal(goal);
     final allDone = doneSet.length >= workshopSteps.length;
 
-    return main_([
+    return main_(classes: _sidebarOpen ? 'with-drawer' : null, [
       header([
         h1([.text("Eve's workshop")]),
         ul(id: 'steps', [
@@ -314,6 +358,20 @@ class _AppState extends State<App> {
         ]),
         span(id: 'short', [.text('Step ${stepIndex + 1} of ${workshopSteps.length}: $currentStep')]),
         span(styles: const Styles(whiteSpace: .noWrap), [
+          button(
+            id: 'events-toggle',
+            type: .button,
+            attributes: {
+              'aria-pressed': '$_sidebarOpen',
+              'aria-expanded': '$_sidebarOpen',
+              'aria-controls': 'event-drawer',
+            },
+            onClick: () => setState(() {
+              _sidebarOpen = !_sidebarOpen;
+              _jsonCopyStatus = '';
+            }),
+            [.text('Events (${snap.eventLog.length})')],
+          ),
           if (_voice.isSupported)
             button(
               id: 'voice',
@@ -331,18 +389,35 @@ class _AppState extends State<App> {
           button(id: 'again', type: .button, onClick: _onRestart, [.text('Restart')]),
         ]),
       ]),
-      WorkshopScene(
-        bridge: _sceneBridge,
-        places: snap.wall.places,
-        ruleNote: snap.wall.ruleNote,
-        openQuestionNote: snap.wall.openQuestionNote,
-        orderingStage: snap.stage == SessionLifecycleState.ordering,
-        hasSelectedNoteInHand: _selectedHandNote != null,
-        finale: snap.stage == SessionLifecycleState.finished,
-        goalSpeaker: goal,
-        onPlayerMoved: _onPlayerMoved,
-        onHookSelected: _onHangAtSlot,
-      ),
+      div(classes: 'stage-wrap', [
+        WorkshopScene(
+          bridge: _sceneBridge,
+          places: snap.wall.places,
+          ruleNote: snap.wall.ruleNote,
+          openQuestionNote: snap.wall.openQuestionNote,
+          orderingStage: snap.stage == SessionLifecycleState.ordering,
+          hasSelectedNoteInHand: _selectedHandNote != null,
+          finale: snap.stage == SessionLifecycleState.finished,
+          goalSpeaker: goal,
+          onPlayerMoved: _onPlayerMoved,
+          onHookSelected: _onHangAtSlot,
+        ),
+        button(
+          id: 'help-hint',
+          type: .button,
+          classes: 'help-hint',
+          attributes: {
+            'aria-haspopup': 'dialog',
+            'aria-expanded': '$_helpOpen',
+            'title': 'How to play (?)',
+          },
+          onClick: () => setState(() => _helpOpen = true),
+          [
+            span(classes: 'help-badge', [.text('?')]),
+            .text(' How to play'),
+          ],
+        ),
+      ]),
       WorkshopPanel(
         snapshot: snap,
         goalSpeaker: goal,
@@ -370,6 +445,19 @@ class _AppState extends State<App> {
         onContinue: _onContinue,
         onCopyFile: _onCopyFile,
         onRestart: _onRestart,
+      ),
+      EventStoreSidebar(
+        open: _sidebarOpen,
+        activeTab: _sidebarTab,
+        snapshot: snap,
+        jsonCopyStatus: _jsonCopyStatus,
+        onSelectTab: (tab) => setState(() => _sidebarTab = tab),
+        onCopyJson: _onCopyEventJson,
+        onClose: () => setState(() => _sidebarOpen = false),
+      ),
+      HelpOverlay(
+        open: _helpOpen,
+        onClose: () => setState(() => _helpOpen = false),
       ),
     ]);
   }
