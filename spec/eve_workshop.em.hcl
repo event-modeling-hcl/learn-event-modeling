@@ -1557,6 +1557,7 @@ state_change "write_rule" {
     Then refused is the rule: “Yes. Each person reads it in the same way,
     and a machine can test it.”
   EOT
+  status      = "done"
 
   screen "rule_editor" {
     actor  = actor.learner
