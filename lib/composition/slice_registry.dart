@@ -1,0 +1,4 @@
+import 'vertical_slice.dart';
+
+/// Returns every registered vertical slice in board order.
+List<VerticalSlice> buildSliceRegistry() => const [];
