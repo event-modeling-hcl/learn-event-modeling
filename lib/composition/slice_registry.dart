@@ -1,3 +1,4 @@
+import '../slices/continue_workshop/module.dart';
 import '../slices/phrases_heard/module.dart';
 import '../slices/select_phrase/module.dart';
 import '../slices/start_workshop/module.dart';
@@ -10,4 +11,5 @@ List<VerticalSlice> buildSliceRegistry() => const [
   WorkshopProgressSlice(),
   PhrasesHeardSlice(),
   SelectPhraseSlice(),
+  ContinueWorkshopSlice(),
 ];

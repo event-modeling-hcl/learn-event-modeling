@@ -814,6 +814,7 @@ state_change "continue_workshop" {
     question is answered, and the result shows.
     A Continue that only closes Eve's reply inside a stage records nothing.
   EOT
+  status      = "done"
 
   screen "eve_continue" {
     actor = actor.learner
