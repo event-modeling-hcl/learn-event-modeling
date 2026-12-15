@@ -214,7 +214,39 @@ decision "merge_request_url_ignored" {
   on        = event.git_host.review_request_merged.field.merge_request_url
 }
 
+evidence_source "model_owner_answers" {
+  kind     = "person"
+  location = "Darcy, model owner: answers to the open questions on merges from the Git host"
+}
+
+decision "repeated_merge_is_refused" {
+  statement = "When the Git host reports the same merge again, Record Accepted Change is refused: This change is already accepted."
+  reason    = "Answer of the model owner. The change is accepted once; a repeated report is not a second acceptance."
+  on        = processor.record_accepted_change.merge_recorder
+}
+
+decision "merge_without_proposal_is_recorded" {
+  statement = "A merge of a model branch that no proposed change started records Model Change Merged Without Proposal, with the merge request description as its reason."
+  reason    = "Answer of the model owner. The team keeps the fact and the reason that the person who merged wrote in the merge request."
+  on        = command.record_accepted_change.record_accepted_change
+}
+
+evidence "repeated_merge_answer" {
+  certainty = "stated"
+  location  = "answer to the question on repeated merge delivery"
+  source    = evidence_source.model_owner_answers
+  on        = decision.repeated_merge_is_refused
+}
+
+evidence "merge_without_proposal_answer" {
+  certainty = "stated"
+  location  = "answer to the question on merges without proposal, and the follow-up on the origin of the reason"
+  source    = evidence_source.model_owner_answers
+  on        = decision.merge_without_proposal_is_recorded
+}
+
 hotspot "repeated_merge_delivery" {
+  status   = "resolved"
   kind     = "question"
   category = "time"
   question = "When the Git host reports the same merge twice, does the second report record nothing, or is it refused as already accepted?"
@@ -223,6 +255,7 @@ hotspot "repeated_merge_delivery" {
 }
 
 hotspot "merge_without_proposal" {
+  status   = "resolved"
   kind     = "question"
   category = "rule"
   question = "When a person merges a model branch that no proposed change started, what does the team record?"

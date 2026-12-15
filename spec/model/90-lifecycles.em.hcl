@@ -177,6 +177,11 @@ lifecycle "model_change" {
     path = "main"
   }
 
+  state "merged_without_proposal" {
+    end  = true
+    path = "main"
+  }
+
   transition "propose_model_change" {
     command = command.propose_model_change.propose_model_change
     events  = [event.collaboration.model_change_proposed]
@@ -196,5 +201,18 @@ lifecycle "model_change" {
     events  = [event.collaboration.model_change_accepted]
     before  = [state.proposed, state.reviewed]
     after   = state.accepted
+  }
+
+  transition "record_merge_without_proposal" {
+    command = command.record_accepted_change.record_accepted_change
+    events  = [event.collaboration.model_change_merged_without_proposal]
+    before  = []
+    after   = state.merged_without_proposal
+  }
+
+  invalid_transition "record_accepted_change_again" {
+    command = command.record_accepted_change.record_accepted_change
+    reason  = "This change is already accepted."
+    before  = [state.accepted]
   }
 }

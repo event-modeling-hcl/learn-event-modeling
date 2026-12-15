@@ -946,6 +946,25 @@ bounded_context "collaboration" {
     }
   }
 
+  event "model_change_merged_without_proposal" {
+    aggregate = aggregate.model_change
+    fields    = [field_type.change_branch, field_type.repository]
+
+    field "merge_commit" {
+      type = field_type.commit_sha
+    }
+
+    field "merged_at" {
+      type    = "DateTime"
+      example = "2026-12-16T17:05:00Z"
+    }
+
+    field "reason" {
+      type    = "String"
+      example = "Urgent fix of the late fee amount, agreed with the product owner by phone."
+    }
+  }
+
   event "team_diagram_shared" {
     aggregate = aggregate.team_diagram
     fields    = [field_type.repository, field_type.commit_sha]
@@ -987,6 +1006,11 @@ bounded_context "git_host" {
     field "merged_at" {
       type    = "DateTime"
       example = "2026-12-15T09:30:00Z"
+    }
+
+    field "merge_description" {
+      type    = "String"
+      example = "Urgent fix of the late fee amount, agreed with the product owner by phone."
     }
   }
 }
