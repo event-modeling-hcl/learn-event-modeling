@@ -605,6 +605,8 @@ state_view "workshop_progress" {
 }
 
 state_view "phrases_heard" {
+  status = "done"
+
   readmodel "phrases_heard" {
     question = "Which phrases of an expert has the learner found as facts or struck, and how many facts of the expert are still hidden?"
     from     = [event.workshop.fact_found, event.workshop.phrase_struck]
