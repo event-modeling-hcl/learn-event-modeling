@@ -1723,6 +1723,8 @@ state_change "hang_open_question" {
 }
 
 state_view "workshop_result" {
+  status = "done"
+
   readmodel "workshop_result" {
     question = "What must the learner think about again, and what is the event model file of the shop?"
     from     = [event.workshop.stage_finished, event.workshop.phrase_struck, event.workshop.fact_note_misplaced, event.workshop.answer_missed, event.workshop.rule_attempt_rejected, event.workshop.open_question_hung]
