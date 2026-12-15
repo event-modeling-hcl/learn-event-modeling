@@ -1069,6 +1069,8 @@ state_change "hang_fact_note" {
 }
 
 state_view "wall" {
+  status = "done"
+
   readmodel "wall" {
     question = "What does the paper wall show now?"
     from     = [event.workshop.fact_note_hung, event.workshop.question_answered, event.workshop.stage_finished, event.workshop.rule_written, event.workshop.open_question_hung]
