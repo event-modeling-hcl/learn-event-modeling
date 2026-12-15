@@ -15,9 +15,8 @@ The rules come from three sources:
 
 ## What this repository is
 
-`learn_event_modeling` is a Jaspr web app in client mode. It embeds Flutter
-widgets through `jaspr_flutter_embed`. The app implements Eve's workshop, a
-game that teaches event modeling.
+`learn_event_modeling` is a pure Jaspr web app in client mode. The app
+implements Eve's workshop, a game that teaches event modeling.
 
 The following files are the sources of truth:
 
@@ -43,8 +42,7 @@ lib/
   platform/event_store/event_store.dart # the event store port
   composition/slice_registry.dart       # registers each slice module
   slices/<slice>/                       # one folder for each slice, all at one level
-  pages/ components/                    # Jaspr UI
-  widgets/                              # Flutter widgets, embedded on the web only
+  ui/                                   # Jaspr UI components, SVG assets, and voice adapter
 test/                                   # mirrors lib/
   support/domain/ support/application/  # shared fmodel test DSL, written once
 ```
@@ -130,7 +128,7 @@ the behavior needs. In this repository, one slice is one HCL workflow. A
 
 ## Checks
 
-This repository has no `make gate`. Run these checks before each commit:
+Run `make gate` before each commit. It executes:
 
 ```sh
 emhcl validate spec/eve_workshop.em.hcl
@@ -140,15 +138,15 @@ emhcl fmt --check spec/eve_workshop.em.hcl     # fmt takes one path per call
 emhcl fmt --check spec/bike_repair_shop.em.hcl
 emhcl fmt --check docs/event-modeling
 dart format --output=none --set-exit-if-changed .
-dart analyze
-flutter test                                    # needs the test/ folder
+dart analyze --fatal-infos
+dart test
 ```
 
-- The package depends on the Flutter SDK. If a skill says `dart test`, run
-  `flutter test`. During slice work, run the tests of the slice first:
-  `flutter test test/slices/<slice>/`.
-- If a UI change touches Jaspr or Flutter code, also run `jaspr build` and
-  look at the page in a browser (`jaspr serve`, port 8080).
+- During slice work, run the tests of the slice first:
+  `make test-slice SLICE=<slice>` (or `dart test test/slices/<slice>/`).
+- If a UI change touches Jaspr code or `web/` assets, also run `make pages`
+  (or `make ci`) and inspect the page in a browser (`make serve` or
+  `make preview`, port 8080).
 - An `emhcl validate` error stops all code work. A warning (for example
   `EM402`, `EM403`, `EM406`) does not stop code work. Report it, and fix it
   only in a `spec:` commit.
@@ -349,5 +347,8 @@ or the git log already shows. Remove a line when it becomes wrong.
 - `emhcl fmt --check` accepts one file or one folder in each call.
 - `emhcl diff` compares two paths. Write the base revision with
   `git show REV:PATH` to a temporary file first.
-- `dart analyze` needs about one minute in this package. Run it once, after
-  the last edit.
+- `jaspr_builder 0.23.5` pins `analyzer ^12.1.0`, so keep `test: ^1.31.1`
+  until `jaspr_builder` upgrades to `analyzer 13+`.
+- `make pages` stages only the static web assets (`index.html`,
+  `main.client.dart.js`, `styles.css`, `favicon.ico`, `fonts/`, `.nojekyll`)
+  into `build/pages/` so `.dart_tool/` and `packages/` are not published.
