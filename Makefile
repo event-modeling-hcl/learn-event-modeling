@@ -10,8 +10,11 @@ JASPR ?= jaspr
 MODEL_FILES := spec/eve_workshop.em.hcl spec/bike_repair_shop.em.hcl
 MODEL_DIR := docs/event-modeling
 PAGES_DIR := build/pages
+VERSION := $(shell sed -n 's/^version: *//p' pubspec.yaml)
+TAG := v$(VERSION)
+JASPR_DEFINES := --dart-define=APP_VERSION=$(TAG)
 
-.PHONY: help deps model-validate model-fmt-check model-fmt fmt-check fmt analyze fix test test-slice gate build pages ci serve preview clean
+.PHONY: help deps model-validate model-fmt-check model-fmt fmt-check fmt analyze fix test test-slice gate build pages ci serve preview clean version release-check release-notes
 
 help: ## Show available helper targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -55,8 +58,8 @@ test-slice: ## Run tests for one slice (usage: make test-slice SLICE=start_works
 
 gate: model-validate model-fmt-check fmt-check analyze test ## Run the full pre-commit quality gate
 
-build: ## Build the Jaspr client web app into build/jaspr
-	$(JASPR) build
+build: ## Build the Jaspr client web app into build/jaspr, stamped with the release tag
+	$(JASPR) build $(JASPR_DEFINES)
 
 pages: build ## Stage clean static HTML/JS/CSS/font assets for GitHub Pages into build/pages
 	rm -rf $(PAGES_DIR)
@@ -70,10 +73,22 @@ pages: build ## Stage clean static HTML/JS/CSS/font assets for GitHub Pages into
 ci: gate pages ## Run the full quality gate and stage the GitHub Pages build
 
 serve: ## Start the Jaspr dev server on PORT (default 8080)
-	$(JASPR) serve --port $(PORT)
+	$(JASPR) serve --port $(PORT) $(JASPR_DEFINES)
 
 preview: pages ## Serve the staged GitHub Pages bundle locally on PORT (default 8080)
 	python3 -m http.server $(PORT) --directory $(PAGES_DIR)
+
+version: ## Print the release tag (vX.Y.Z) from the version in pubspec.yaml
+	@echo $(TAG)
+
+release-check: ## Check pubspec.yaml version, CHANGELOG.md section, and tag agree (usage: make release-check REF=v0.1.0)
+	@[[ "$(VERSION)" =~ ^[0-9]+\.[0-9]+\.[0-9]+$$ ]] || { echo "pubspec.yaml version '$(VERSION)' is not X.Y.Z" >&2; exit 1; }
+	@test -z "$(REF)" || test "$(REF)" = "$(TAG)" || { echo "Tag $(REF) does not match pubspec.yaml version $(TAG)" >&2; exit 1; }
+	@grep -Eq '^## \[$(subst .,\.,$(VERSION))\] - [0-9]{4}-[0-9]{2}-[0-9]{2}$$' CHANGELOG.md || { echo "CHANGELOG.md has no '## [$(VERSION)] - YYYY-MM-DD' section" >&2; exit 1; }
+	@echo "Release $(TAG) is consistent."
+
+release-notes: ## Print the CHANGELOG.md section of the pubspec.yaml version
+	@awk -v head='## [$(VERSION)]' 'index($$0, head) == 1 { on = 1; next } on && (/^## \[/ || /^\[[^]]+\]: /) { exit } on' CHANGELOG.md
 
 clean: ## Remove build artifacts
 	rm -rf build

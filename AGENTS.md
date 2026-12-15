@@ -349,6 +349,11 @@ or the git log already shows. Remove a line when it becomes wrong.
   `git show REV:PATH` to a temporary file first.
 - `jaspr_builder 0.23.5` pins `analyzer ^12.1.0`, so keep `test: ^1.31.1`
   until `jaspr_builder` upgrades to `analyzer 13+`.
+- Only a `vX.Y.Z` tag deploys GitHub Pages. `make release-check REF=<tag>`
+  checks the tag against `pubspec.yaml` and `CHANGELOG.md`, and the
+  `github-pages` environment must allow tags `v*`.
+- `jaspr build` and `jaspr serve` accept `--dart-define`. The Makefile
+  passes `APP_VERSION=v<pubspec version>` to both.
 - `make pages` stages only the static web assets (`index.html`,
   `main.client.dart.js`, `styles.css`, `favicon.ico`, `fonts/`, `.nojekyll`)
   into `build/pages/` so `.dart_tool/` and `packages/` are not published.

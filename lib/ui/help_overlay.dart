@@ -1,6 +1,8 @@
 import 'package:jaspr/dom.dart';
 import 'package:jaspr/jaspr.dart';
 
+import 'app_version.dart';
+
 /// Game HUD hint button and modal overlay explaining how to play and controls.
 class HelpOverlay extends StatelessComponent {
   const HelpOverlay({
@@ -126,6 +128,7 @@ class HelpOverlay extends StatelessComponent {
                 [.text('Clear local storage')],
               ),
             ]),
+            p(classes: 'help-version', [.text('Version $appVersion')]),
           ],
         ),
       ],
