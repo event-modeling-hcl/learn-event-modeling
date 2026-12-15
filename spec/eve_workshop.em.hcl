@@ -863,6 +863,8 @@ state_change "continue_workshop" {
 }
 
 state_view "notes_in_hand" {
+  status = "done"
+
   readmodel "notes_in_hand" {
     question = "Which fact notes does the learner still hold in the hand?"
     from     = [event.workshop.fact_found, event.workshop.fact_note_hung]
