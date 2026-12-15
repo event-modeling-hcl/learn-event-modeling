@@ -9,13 +9,6 @@ Each release is a `vX.Y.Z` git tag that matches the `version` in
 
 ## [Unreleased]
 
-### Changed
-
-- A new storybook art style with ink outlines and a sunlit palette: slate-blue
-  walls, a wooden floor, and windows onto a blue sky, a meadow, and a castle.
-- Redrawn characters. Eve shows the three sticky-note colors: green hair for
-  read models, blue attire for commands, and an orange staff for events.
-
 ## [0.1.0] - 2026-12-16
 
 ### Added
@@ -27,6 +20,11 @@ Each release is a `vX.Y.Z` git tag that matches the `version` in
 - An illustrated workshop scene. Walk with the arrow keys or a click on the
   floor, listen to Rosa and Idris, and hang fact notes on the numbered
   places of the paper wall.
+- A storybook art style with ink outlines and a sunlit palette: slate-blue
+  walls, a wooden floor, and windows onto a blue sky, a meadow, and a castle.
+- Characters in the same style. Eve shows the three sticky-note colors: green
+  hair for read models, blue attire for commands, and an orange staff for
+  events.
 - The finished model as an `.em.hcl` file that the learner can copy at the
   end of the workshop.
 - Saved progress. Each domain event is stored in `localStorage` under
