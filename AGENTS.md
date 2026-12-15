@@ -1,0 +1,353 @@
+# AGENTS.md
+
+This file guides AI agents and developers who work in this repository. It
+states how you change code, how you turn an event model into Dart code, and
+which skills you use for each task.
+
+The rules come from three sources:
+
+- The personal delivery rules in `~/.omp/AGENTS.md`.
+- The build loop of the Eventmodelers Build Kits
+  (`eventmodelers-cli/stacks/*/templates/build-kit/`), adapted from board
+  slices to `.em.hcl` workflows.
+- The Dart Event Modeling skills (`../dart-event-modeling-skills/`) and the
+  Event Modeling HCL skills (`event-modeling-hcl`, `eventmodeling-*`).
+
+## What this repository is
+
+`learn_event_modeling` is a Jaspr web app in client mode. It embeds Flutter
+widgets through `jaspr_flutter_embed`. The app implements Eve's workshop, a
+game that teaches event modeling.
+
+The following files are the sources of truth:
+
+| Path | Role |
+| ---- | ---- |
+| `spec/eve_workshop.em.hcl` | The event model of the game. This model drives the Dart code in `lib/`. |
+| `spec/bike_repair_shop.em.hcl` | The model that the learner builds in the game. The game shows it as content. It does not drive code. |
+| `docs/event-modeling/*.em.hcl` | The event model of the event modeling method itself. It is documentation. It drives code only when a person asks for it. |
+| `Eve's workshop.html` | The HTML prototype of the game. Use it as evidence for the game model, not as a code template. |
+
+All models use Event Modeling HCL v0.8.0. Use `emhcl` v0.17.0 or newer.
+
+## Code layout
+
+The scaffold files in `lib/components/`, `lib/pages/`, and `lib/widgets/`
+are placeholders from `jaspr create`. Replace them when slices arrive.
+
+Generated domain code follows the layout of `map-event-model-hcl-to-code`:
+
+```text
+lib/
+  bounded_contexts/<context>/api.dart   # events, value objects, lifecycle states, codecs
+  platform/event_store/event_store.dart # the event store port
+  composition/slice_registry.dart       # registers each slice module
+  slices/<slice>/                       # one folder for each slice, all at one level
+  pages/ components/                    # Jaspr UI
+  widgets/                              # Flutter widgets, embedded on the web only
+test/                                   # mirrors lib/
+  support/domain/ support/application/  # shared fmodel test DSL, written once
+```
+
+Each folder has one owner:
+
+- A slice imports the `api.dart` file of each bounded context that it uses.
+  A slice never imports another slice.
+- `bounded_contexts/` holds only the contracts that more than one slice
+  uses.
+- Domain code (`bounded_contexts/`, `slices/`) never imports Jaspr or
+  Flutter.
+- A Jaspr component loads a Flutter widget only through
+  `FlutterEmbedView.deferred` and an `@Import.onWeb` import. See
+  `lib/components/embedded_counter.dart`. Do not edit `*.imports.dart`
+  files. `jaspr_builder` writes them.
+
+## Branches, commits, and delivery
+
+### Branches
+
+- Start each work item on a new branch before you change files. For a
+  slice, use `feature/<slice>`.
+- Do not include unrelated changes or the work of another contributor.
+- If the branch depends on another branch, state that dependency.
+
+### Commits
+
+- Each commit contains one self-contained change that is safe to deploy and
+  to revert on its own.
+- Include the implementation, the affected callers, and the related tests in
+  the same commit.
+- Include a real use of each new API. Do not commit unused abstractions.
+- Keep refactoring in separate commits from feature changes and bug fixes.
+  Small local cleanup is allowed.
+- Use the commit prefixes of this repository: `feat: <Slice title>` for a
+  slice, `spec:` for a model change, `fix:`, `refactor:`, `chore:`, and
+  `ai:` for agent configuration and skills.
+- Keep model changes (`spec:`) and code changes (`feat:`) in separate
+  commits. The one exception is the `status` of the workflow that a slice
+  commit builds.
+
+### Vertical slices
+
+A vertical slice delivers one observable behavior through every layer that
+the behavior needs. In this repository, one slice is one HCL workflow. A
+`state_view` workflow gives one slice for each read model.
+
+- Plan the slices before you implement a large work item. Use
+  `eventmodeling-planning-slices`.
+- Split work by behavior, not by technical layer.
+- Each slice is usable, or it stays hidden behind a feature flag. Do not
+  expose incomplete behavior.
+- A preparatory commit is allowed if it keeps the application working. The
+  shared contracts in `lib/bounded_contexts/` and `lib/platform/` are a
+  typical preparatory commit.
+
+### Size limit
+
+- A commit changes at most 400 lines: added plus deleted lines, including
+  tests, configuration, and documentation.
+- Generated files, lockfiles, and whole-file deletions do not count. Name
+  them in the commit description. Generated files are tool output, for
+  example `*.imports.dart` and `pubspec.lock`. Code that an agent writes with
+  a skill counts.
+- Prefer much smaller commits. Many files or a complex change make a commit
+  large even under 400 lines.
+- If a change exceeds the limit, redesign the split. Do not omit tests,
+  compress code, or commit broken intermediate states.
+
+### Descriptions
+
+- State what changes, why it changes, and which checks ran with which
+  result.
+- State dependencies, deployment requirements, and rollback risks.
+
+### Communication
+
+- Agents write every reply, question, plan, and progress report in Attempto
+  Controlled English (ACE).
+- Keep code, commands, identifiers, file paths, URLs, and quotations
+  verbatim.
+
+## Checks
+
+This repository has no `make gate`. Run these checks before each commit:
+
+```sh
+emhcl validate spec/eve_workshop.em.hcl
+emhcl validate spec/bike_repair_shop.em.hcl
+emhcl validate docs/event-modeling
+emhcl fmt --check spec/eve_workshop.em.hcl     # fmt takes one path per call
+emhcl fmt --check spec/bike_repair_shop.em.hcl
+emhcl fmt --check docs/event-modeling
+dart format --output=none --set-exit-if-changed .
+dart analyze
+flutter test                                    # needs the test/ folder
+```
+
+- The package depends on the Flutter SDK. If a skill says `dart test`, run
+  `flutter test`. During slice work, run the tests of the slice first:
+  `flutter test test/slices/<slice>/`.
+- If a UI change touches Jaspr or Flutter code, also run `jaspr build` and
+  look at the page in a browser (`jaspr serve`, port 8080).
+- An `emhcl validate` error stops all code work. A warning (for example
+  `EM402`, `EM403`, `EM406`) does not stop code work. Report it, and fix it
+  only in a `spec:` commit.
+- Add or update tests for each logic change, including the relevant failure
+  cases.
+- Do not commit with failing checks. Do not disable checks or weaken
+  assertions.
+- If no tests cover the change, state that gap and run the static checks.
+
+## From event model to code
+
+The model is the desired state. The code follows the model. This rule
+replaces the `slice.json` rule of the Build Kit: every command field, event
+field, read-model field, event name, command name, rule, and scenario comes
+from the `.em.hcl` model. Do not invent, assume, or guess any field or rule
+that the model does not state.
+
+Never implement a slice by hand. Use the skill for its workflow kind, and
+follow that skill completely.
+
+### Build one slice
+
+Build exactly one slice in each iteration. Then stop.
+
+1. Create the branch `feature/<slice>` from `main`.
+2. Run `emhcl validate` on the model. If it reports an error, stop and
+   report the error.
+3. Select the slice. Take the workflow that the person names. If the person
+   names no workflow, take the first workflow in board order with
+   `status = "planned"`. If no workflow is planned, report that and stop.
+4. Read the workflow, its chapter description, its lifecycle, its scenarios,
+   and the hotspots, evidence, and decisions that are attached to it. A
+   chapter or workflow description that states rules or an
+   `Implementation Guidelines` section is a requirement.
+5. Make sure that the shared code exists:
+   `lib/bounded_contexts/<context>/api.dart` for each bounded context of the
+   workflow, `lib/platform/event_store/event_store.dart`, and the test DSL
+   in `test/support/`. If a part is missing, use
+   `map-event-model-hcl-to-code` (steps 1 to 3) and `fmodel-test-dsl` first,
+   in a preparatory commit.
+6. Run the baseline gate. See [Baseline gate](#baseline-gate).
+7. Use the slice skill for the workflow kind:
+
+   | Workflow kind | Skill | Slice folder |
+   | ------------- | ----- | ------------ |
+   | `state_change` | `map-state-change-hcl-to-code` | `lib/slices/<workflow>/` |
+   | `state_view` | `map-state-view-hcl-to-code` | `lib/slices/<readmodel>/` |
+   | `automation`, internal events only | `map-automation-hcl-to-code` (Saga slice) | `lib/slices/<workflow>/` |
+   | `automation` that consumes an event of an `external = true` context | `map-automation-hcl-to-code` (translation slice) | `lib/slices/<workflow>/` |
+
+8. Register the slice module in `lib/composition/slice_registry.dart`.
+9. Compare the code with the model. Each command field, event field,
+   read-model field, and scenario must have an equivalent in the code. Each
+   scenario must have one executable test. Remove each field that the model
+   does not state. Do this also when the slice was `done` before and is
+   `planned` again.
+10. If the slice has a screen, connect it to the UI. Use `fmodel_bloc` to
+    connect a Decider, View, or aggregate to a Bloc or Cubit. A Bloc event
+    is a UI intent and maps to an fmodel command, never to a domain event.
+    Use the `jaspr-*` skills for Jaspr components.
+11. Run the [checks](#checks).
+12. Set `status = "done"` on the workflow with `eventmodeling-planning-slices`.
+13. Commit everything as `feat: <Slice title>`.
+14. Record each reusable learning in [Learnings](#learnings).
+15. Report the slice folder names that the collision rule changed, the field
+    mappings that no `field_source` states, the lifecycle gaps, the open
+    hotspots on the slice, and each assumption that you made.
+
+### Baseline gate
+
+The gate prevents a full rebuild when the model did not change. It replaces
+`build-baseline check` of the Build Kit.
+
+1. Find the last commit of the slice:
+
+   ```sh
+   git log -1 --format=%H --grep='^feat: SLICE_TITLE$'
+   ```
+
+   Replace `SLICE_TITLE` with the title of the workflow.
+
+2. If a commit exists, compare the model at that commit with the current
+   model. `emhcl diff` takes two paths, so write the old model to a
+   temporary file first:
+
+   ```sh
+   git show COMMIT:spec/eve_workshop.em.hcl > /tmp/base.em.hcl
+   emhcl diff /tmp/base.em.hcl spec/eve_workshop.em.hcl
+   ```
+
+3. Act on the result:
+   - No line names the workflow, its events, or its field types: the slice
+     is unchanged. Do not rebuild. Run the slice tests and finish.
+   - Lines name the workflow or the elements that it uses: change exactly
+     those elements in the code. Leave the rest of the slice as it is.
+   - No commit exists: compare the whole workflow with the code, field by
+     field.
+
+### Ambiguity and blocked slices
+
+- Make a reasonable assumption and build the slice. Take the most sensible
+  reading of the workflow, its scenarios, and the chapter. Write each
+  assumption as a one-line code comment, and report it.
+- Ambiguity alone never stops a slice. Stop only if nothing runnable can be
+  built, even with sensible assumptions. Then use
+  `eventmodeling-asking-business-questions` to add an open `hotspot` on the
+  element, set `status = "blocked"` on the workflow, and commit that as
+  `spec:`.
+- If the code shows that the model is wrong or incomplete, do not edit the
+  model in the slice commit. Record a hotspot with `kind = "request"` and
+  report it.
+- If someone changes generated code by hand, use
+  `eventmodeling-detecting-code-drift` to bring the change back into the
+  model.
+
+## Skills
+
+Read the `SKILL.md` file of a skill before you use it. Each skill states its
+inputs, its steps, and the parts that it may write.
+
+### Event Modeling HCL
+
+Use `event-modeling-hcl` for all `.em.hcl` syntax, references, scenarios,
+diagnostics, and `emhcl` commands. Each `eventmodeling-*` skill writes one
+model part. Use the skill that owns the part:
+
+| Task | Skill |
+| ---- | ----- |
+| Build or continue a whole model, find what it still needs | `eventmodeling-orchestrating-workflow` |
+| Plan or run a live workshop | `eventmodeling-facilitating-workshop` |
+| Collect facts from a document or image | `eventmodeling-extracting-document-facts` |
+| Collect evidence from existing code | `eventmodeling-reading-code-evidence` |
+| List roles, systems, and teams | `eventmodeling-cataloging-roles` |
+| Brainstorm business events | `eventmodeling-brainstorming-events` |
+| Group journeys into chapters | `eventmodeling-grouping-chapters` |
+| Order the steps of a chapter | `eventmodeling-plotting-timeline` |
+| Sketch screens | `eventmodeling-storyboarding-screens` |
+| Give a stream one identity | `eventmodeling-bounding-streams` |
+| Map states and moves of a stream | `eventmodeling-mapping-lifecycles` |
+| Derive commands | `eventmodeling-deriving-commands` |
+| Derive read models | `eventmodeling-deriving-read-models` |
+| Design an automation and its todo list | `eventmodeling-designing-automation-chains` |
+| Map facts of another team or system | `eventmodeling-translating-external-events` |
+| Write command scenarios | `eventmodeling-writing-command-scenarios` |
+| Write read-model scenarios and storylines | `eventmodeling-writing-read-model-scenarios` |
+| Audit the model against the rules | `eventmodeling-auditing-model-rules` |
+| Audit the origin and use of each field | `eventmodeling-auditing-field-lineage` |
+| Measure scenario coverage | `eventmodeling-measuring-scenario-coverage` |
+| Stress test a chapter | `eventmodeling-stress-testing-model` |
+| Write open questions | `eventmodeling-asking-business-questions` |
+| Apply answers to open questions | `eventmodeling-applying-answers` |
+| Apply free review comments | `eventmodeling-applying-feedback` |
+| Show what a planned change touches | `eventmodeling-assessing-change-impact` |
+| Explain an existing flow | `eventmodeling-explaining-flow` |
+| Trace one value through the model | `eventmodeling-tracing-data-journey` |
+| List slices, dependencies, and status | `eventmodeling-planning-slices` |
+| Assign owner teams | `eventmodeling-assigning-ownership` |
+| Estimate delivery time | `eventmodeling-estimating-delivery` |
+| Summarize a chapter | `eventmodeling-writing-chapter-summary` |
+| Find code changes that the model misses | `eventmodeling-detecting-code-drift` |
+
+### From model to Dart
+
+| Task | Skill |
+| ---- | ----- |
+| Shared contracts, event store port, slice registry, whole-model generation | `map-event-model-hcl-to-code` |
+| One `state_change` slice | `map-state-change-hcl-to-code` |
+| One read model of a `state_view` workflow | `map-state-view-hcl-to-code` |
+| One `automation` slice, saga or translation | `map-automation-hcl-to-code` |
+| Shared Given/When/Then test helpers, once per package | `fmodel-test-dsl` |
+| Connect fmodel code to a Bloc or Cubit | `fmodel_bloc` |
+| Bloc and Cubit patterns in Flutter widgets | `flutter-bloc` |
+
+### Dart, Jaspr, and Flutter
+
+| Task | Skill |
+| ---- | ----- |
+| Write unit tests | `dart-add-unit-test` |
+| Run `dart analyze` and `dart fix` | `dart-run-static-analysis` |
+| Use switch expressions and patterns | `dart-use-pattern-matching` |
+| Fix a failed `pub get` | `dart-resolve-package-conflicts` |
+| Fix a runtime error | `dart-fix-runtime-errors` |
+| Collect coverage | `dart-collect-coverage` |
+| Mock an external dependency | `dart-generate-test-mocks` |
+| Jaspr components and HTML | `jaspr-fundamentals` (in `.agents/skills/`) |
+| Styles in Dart | `jaspr-styling` |
+| JavaScript interop | `jaspr-js-interop` |
+| Convert HTML to Jaspr, for example the prototype | `jaspr-convert-html` |
+| Pre-rendering and hydration | `jaspr-pre-rendering-and-hydration` (only if the mode changes from `client`) |
+| Test first for a feature or a bug fix | `test-driven-development` |
+
+## Learnings
+
+Add one line for each reusable learning: a codebase pattern, a gotcha, or a
+command that works or fails. Do not add slice details or facts that the code
+or the git log already shows. Remove a line when it becomes wrong.
+
+- `emhcl fmt --check` accepts one file or one folder in each call.
+- `emhcl diff` compares two paths. Write the base revision with
+  `git show REV:PATH` to a temporary file first.
+- `dart analyze` needs about one minute in this package. Run it once, after
+  the last edit.
