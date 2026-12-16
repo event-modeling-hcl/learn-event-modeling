@@ -115,12 +115,37 @@ void main() {
     expect(ruleOk.accepted, isTrue);
     await ctrl.continueWorkshop(sid);
 
-    // Step 6: Open question
+    // Step 6: Automations & Translation
+    snap = await ctrl.loadSnapshot();
+    expect(snap.stage, SessionLifecycleState.learningAutomations);
+    expect(snap.currentQuestion.questionId, QuestionId('automation_for_quote'));
+    expect(
+      (await ctrl.answerQuestion(
+        sid,
+        'automation_for_quote',
+        'A todo list feeds a processor gear, which sends a command',
+      )).eveReply,
+      isNotNull,
+    );
+    expect(
+      (await ctrl.answerQuestion(
+        sid,
+        'translation_for_payment',
+        'A translator converts cents to euros, deduplicates, and runs Record payment',
+      )).eveReply,
+      isNotNull,
+    );
+    snap = await ctrl.loadSnapshot();
+    expect(snap.wall.automationNote, isTrue);
+    expect(snap.wall.translationNote, isTrue);
+    await ctrl.continueWorkshop(sid);
+
+    // Step 7: Open question
     expect((await ctrl.answerQuestion(sid, 'customer_declines_price', 'I ask Rosa')).eveReply, isNotNull);
     await ctrl.continueWorkshop(sid);
     await ctrl.hangOpenQuestion(sid, 'Does the customer pay for a check?');
 
-    // Step 7: Review (reload from JSON storage mid-game!)
+    // Step 8: Review (reload from JSON storage mid-game!)
     final reloaded = WorkshopController(eventStore: newStore());
     snap = await reloaded.loadSnapshot();
     expect(snap.stage, SessionLifecycleState.reviewing);
@@ -133,12 +158,60 @@ void main() {
 
     snap = await reloaded.loadSnapshot();
     expect(snap.stage, SessionLifecycleState.finished);
-    expect(snap.progress.doneSteps.length, 7);
+    expect(snap.progress.doneSteps.length, 8);
     expect(snap.result.topicsToRethink, ['what an event is', 'the order of events']);
     expect(snap.result.modelFile, contains('Does the customer pay for a check?'));
     expect(snap.eventLog.first, WorkshopStartedEvent(sessionId: sid));
     expect(snap.rawJson, contains('WorkshopStartedEvent'));
     expect(snap.rawJson, contains('OpenQuestionHungEvent'));
+
+    // Step 9: Iteration 2 (bounded 1-slice fix)
+    await reloaded.continueWorkshop(sid);
+    snap = await reloaded.loadSnapshot();
+    expect(snap.stage, SessionLifecycleState.iterationTwo);
+    expect(snap.currentQuestion.questionId, QuestionId('iter2_information_completeness'));
+    expect(
+      (await reloaded.answerQuestion(
+        sid,
+        'iter2_information_completeness',
+        'No — Bike received already recorded problem in FStore SQL',
+      )).eveReply,
+      isNotNull,
+    );
+    expect(
+      (await reloaded.answerQuestion(
+        sid,
+        'iter2_bounded_slice',
+        'Only lib/slices/price_to_accept/ — zero other slices change',
+      )).eveReply,
+      isNotNull,
+    );
+    await reloaded.continueWorkshop(sid);
+
+    // Step 10: Iteration 3 (delete slice, keep event history, add decline path)
+    snap = await reloaded.loadSnapshot();
+    expect(snap.stage, SessionLifecycleState.iterationThree);
+    expect(snap.currentQuestion.questionId, QuestionId('iter3_delete_slice'));
+    expect(
+      (await reloaded.answerQuestion(
+        sid,
+        'iter3_delete_slice',
+        'Delete the slice folder; historical quote_sent events stay in FStore SQL',
+      )).eveReply,
+      isNotNull,
+    );
+    expect(
+      (await reloaded.answerQuestion(
+        sid,
+        'iter3_add_decline',
+        'Add two new isolated slice folders reading existing events from FStore SQL',
+      )).eveReply,
+      isNotNull,
+    );
+    await reloaded.continueWorkshop(sid);
+    snap = await reloaded.loadSnapshot();
+    expect(snap.stage, SessionLifecycleState.completed);
+    expect(snap.progress.doneSteps.length, 10);
 
     // Restart returns to Welcome and keeps previous events in append-only log
     await reloaded.restartWorkshop(sid);

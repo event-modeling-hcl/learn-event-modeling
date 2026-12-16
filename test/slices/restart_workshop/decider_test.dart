@@ -34,10 +34,13 @@ void main() {
       const stages = ['listening', 'ordering', 'naming_decisions', 'finding_information', 'asking_about_rule'];
       final events = <WorkshopEvent>[
         started,
-        for (final s in [...stages, 'writing_rule', 'asking_about_open_question'])
+        for (final s in [...stages, 'writing_rule', 'learning_automations', 'asking_about_open_question'])
           StageFinishedEvent(sessionId: sessionId, stage: Stage(s)),
         OpenQuestionHungEvent(sessionId: sessionId, openQuestion: OpenQuestion('What next?')),
         StageFinishedEvent(sessionId: sessionId, stage: Stage('reviewing')),
+        StageFinishedEvent(sessionId: sessionId, stage: Stage('finished')),
+        StageFinishedEvent(sessionId: sessionId, stage: Stage('iteration_two')),
+        StageFinishedEvent(sessionId: sessionId, stage: Stage('iteration_three')),
         restarted,
       ];
       for (var i = 0; i <= events.length; i++) {

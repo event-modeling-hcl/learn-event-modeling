@@ -14,9 +14,13 @@ const _stageLifecycles = {
   'naming_decisions': SessionLifecycleState.findingInformation,
   'finding_information': SessionLifecycleState.askingAboutRule,
   'asking_about_rule': SessionLifecycleState.writingRule,
-  'writing_rule': SessionLifecycleState.askingAboutOpenQuestion,
+  'writing_rule': SessionLifecycleState.learningAutomations,
+  'learning_automations': SessionLifecycleState.askingAboutOpenQuestion,
   'asking_about_open_question': SessionLifecycleState.writingOpenQuestion,
   'reviewing': SessionLifecycleState.finished,
+  'finished': SessionLifecycleState.iterationTwo,
+  'iteration_two': SessionLifecycleState.iterationThree,
+  'iteration_three': SessionLifecycleState.completed,
 };
 
 final writeRuleDecider = Decider<WriteRuleCommand, WriteRuleState, WorkshopEvent>(

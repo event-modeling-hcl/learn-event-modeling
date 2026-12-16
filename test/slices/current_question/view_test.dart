@@ -70,6 +70,41 @@ void main() {
             ),
           );
     });
+    test('advances through automation, translation, and iteration 2-3 questions', () {
+      QuestionAnsweredEvent ok(String id) => QuestionAnsweredEvent(
+        sessionId: sid,
+        questionId: QuestionId(id),
+        option: Option('o'),
+        eveReply: EveReply('ok'),
+      );
+      currentQuestionView
+          .givenEvents([StageFinishedEvent(sessionId: sid, stage: Stage('writing_rule'))])
+          .thenState(CurrentQuestionState(questionId: QuestionId('automation_for_quote')));
+      currentQuestionView
+          .givenEvents([
+            StageFinishedEvent(sessionId: sid, stage: Stage('writing_rule')),
+            ok('automation_for_quote'),
+          ])
+          .thenState(CurrentQuestionState(questionId: QuestionId('translation_for_payment')));
+      currentQuestionView
+          .givenEvents([StageFinishedEvent(sessionId: sid, stage: Stage('finished'))])
+          .thenState(CurrentQuestionState(questionId: QuestionId('iter2_information_completeness')));
+      currentQuestionView
+          .givenEvents([
+            StageFinishedEvent(sessionId: sid, stage: Stage('finished')),
+            ok('iter2_information_completeness'),
+          ])
+          .thenState(CurrentQuestionState(questionId: QuestionId('iter2_bounded_slice')));
+      currentQuestionView
+          .givenEvents([StageFinishedEvent(sessionId: sid, stage: Stage('iteration_two'))])
+          .thenState(CurrentQuestionState(questionId: QuestionId('iter3_delete_slice')));
+      currentQuestionView
+          .givenEvents([
+            StageFinishedEvent(sessionId: sid, stage: Stage('iteration_two')),
+            ok('iter3_delete_slice'),
+          ])
+          .thenState(CurrentQuestionState(questionId: QuestionId('iter3_add_decline')));
+    });
   });
 
   group('property_laws', () {

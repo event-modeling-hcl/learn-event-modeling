@@ -9,7 +9,10 @@ const _stageQuestions = {
   'ordering': 'decision_for_bike_received',
   'naming_decisions': 'source_of_phone_number',
   'finding_information': 'question_for_disagreement',
-  'writing_rule': 'customer_declines_price',
+  'writing_rule': 'automation_for_quote',
+  'learning_automations': 'customer_declines_price',
+  'finished': 'iter2_information_completeness',
+  'iteration_two': 'iter3_delete_slice',
 };
 const _reviewQuestions = {
   'fact': 'review_fact',
@@ -17,6 +20,8 @@ const _reviewQuestions = {
   'command': 'review_command',
   'information': 'review_information',
   'rule': 'review_rule',
+  'automation': 'review_automation',
+  'translation': 'review_translation',
   'open_question': 'review_open_question',
 };
 
@@ -82,8 +87,15 @@ CurrentQuestionState _onOpenQuestionHung(CurrentQuestionState s) {
   return _next(s, QuestionId(queue.first), reviewIntro: intro, queue: queue, index: 0);
 }
 
+const _nextQuestionByAnswered = {
+  'decision_for_bike_received': 'decision_for_price_proposed',
+  'automation_for_quote': 'translation_for_payment',
+  'iter2_information_completeness': 'iter2_bounded_slice',
+  'iter3_delete_slice': 'iter3_add_decline',
+};
+
 CurrentQuestionState _onAnswered(CurrentQuestionState s, QuestionId qid) {
-  if (qid.value == 'decision_for_bike_received') return _next(s, QuestionId('decision_for_price_proposed'));
+  if (_nextQuestionByAnswered[qid.value] case final followUp?) return _next(s, QuestionId(followUp));
   if (s.reviewQueue.isNotEmpty && s.questionId == qid) {
     final nextIdx = s.reviewIndex + 1;
     final nextQ = nextIdx < s.reviewQueue.length ? QuestionId(s.reviewQueue[nextIdx]) : null;

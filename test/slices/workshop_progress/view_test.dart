@@ -34,7 +34,9 @@ void main() {
             StageFinishedEvent(sessionId: sessionId, stage: Stage('asking_about_open_question')),
             OpenQuestionHungEvent(sessionId: sessionId, openQuestion: OpenQuestion('What if customer declines?')),
           ])
-          .thenState(expected('Review', ['Listen', 'Order', 'Decisions', 'Information', 'Rule', 'Open question']));
+          .thenState(
+            expected('Review', ['Listen', 'Order', 'Decisions', 'Information', 'Rule', 'Automations', 'Open question']),
+          );
     });
 
     test('workshop_progress - remaining stages map to expected steps', () {
@@ -43,8 +45,43 @@ void main() {
         ('naming_decisions', 'Information', ['Listen', 'Order', 'Decisions']),
         ('finding_information', 'Rule', ['Listen', 'Order', 'Decisions', 'Information']),
         ('asking_about_rule', 'Rule', ['Listen', 'Order', 'Decisions', 'Information']),
-        ('writing_rule', 'Open question', ['Listen', 'Order', 'Decisions', 'Information', 'Rule']),
-        ('reviewing', 'Review', ['Listen', 'Order', 'Decisions', 'Information', 'Rule', 'Open question', 'Review']),
+        ('writing_rule', 'Automations', ['Listen', 'Order', 'Decisions', 'Information', 'Rule']),
+        (
+          'learning_automations',
+          'Open question',
+          ['Listen', 'Order', 'Decisions', 'Information', 'Rule', 'Automations'],
+        ),
+        (
+          'reviewing',
+          'Review',
+          ['Listen', 'Order', 'Decisions', 'Information', 'Rule', 'Automations', 'Open question', 'Review'],
+        ),
+        (
+          'finished',
+          'Iter 2',
+          ['Listen', 'Order', 'Decisions', 'Information', 'Rule', 'Automations', 'Open question', 'Review'],
+        ),
+        (
+          'iteration_two',
+          'Iter 3',
+          ['Listen', 'Order', 'Decisions', 'Information', 'Rule', 'Automations', 'Open question', 'Review', 'Iter 2'],
+        ),
+        (
+          'iteration_three',
+          'Iter 3',
+          [
+            'Listen',
+            'Order',
+            'Decisions',
+            'Information',
+            'Rule',
+            'Automations',
+            'Open question',
+            'Review',
+            'Iter 2',
+            'Iter 3',
+          ],
+        ),
       ]) {
         workshopProgressView
             .givenEvents([StageFinishedEvent(sessionId: sessionId, stage: Stage(stage))])

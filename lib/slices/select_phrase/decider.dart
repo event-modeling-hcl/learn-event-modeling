@@ -26,8 +26,12 @@ const _nextAfterStage = <String, SessionLifecycleState>{
   'naming_decisions': SessionLifecycleState.findingInformation,
   'asking_about_rule': SessionLifecycleState.writingRule,
   'finding_information': SessionLifecycleState.askingAboutRule,
-  'writing_rule': SessionLifecycleState.askingAboutOpenQuestion,
+  'writing_rule': SessionLifecycleState.learningAutomations,
+  'learning_automations': SessionLifecycleState.askingAboutOpenQuestion,
   'reviewing': SessionLifecycleState.finished,
+  'finished': SessionLifecycleState.iterationTwo,
+  'iteration_two': SessionLifecycleState.iterationThree,
+  'iteration_three': SessionLifecycleState.completed,
 };
 
 // Assumption: no invalid_transition exists on select_phrase in spec/eve_workshop.em.hcl.

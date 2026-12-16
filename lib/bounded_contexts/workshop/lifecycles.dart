@@ -6,11 +6,23 @@ enum SessionLifecycleState {
   /// Asking Idris about the disagreement that reveals the business rule.
   askingAboutRule,
 
+  /// All three iterations are complete and the learner can inspect all models.
+  completed,
+
   /// Finding where the phone number on Rosa's list comes from.
   findingInformation,
 
-  /// The review is complete and the learner sees the result and model file.
+  /// Iteration 1 review is complete and the learner sees the result and blueprint.
   finished,
+
+  /// Iteration 3: deleting an obsolete slice and adding the decline path.
+  iterationThree,
+
+  /// Iteration 2: customer feedback drives a bounded fix in one slice.
+  iterationTwo,
+
+  /// Learning automations (send_price_quote) and external translations (translate_payment).
+  learningAutomations,
 
   /// Listening to Rosa and Idris to find the six facts.
   listening,

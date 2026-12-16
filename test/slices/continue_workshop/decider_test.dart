@@ -38,20 +38,35 @@ void main() {
         'finding_information',
         'asking_about_rule',
         'writing_rule',
+        'learning_automations',
         'asking_about_open_question',
       ]) {
         await decider.givenEvents(history).whenCommand(cmd).thenEvents([finished(stage)]);
         history.add(finished(stage));
       }
       await decider.givenEvents(history).whenCommand(cmd).thenEvents(const []);
-      await decider.givenEvents([...history, hung]).whenCommand(cmd).thenEvents([finished('reviewing')]);
+      history.add(hung);
+      for (final stage in const ['reviewing', 'finished', 'iteration_two', 'iteration_three']) {
+        await decider.givenEvents(history).whenCommand(cmd).thenEvents([finished(stage)]);
+        history.add(finished(stage));
+      }
+      await decider.givenEvents(history).whenCommand(cmd).thenEvents(const []);
     });
   });
 
   group('continue_only_when_ready', () {
-    test('emits nothing before start, at finished, or after restart', () async {
+    test('emits nothing before start, at completed, or after restart', () async {
       await decider.givenEvents(const []).whenCommand(cmd).thenEvents(const []);
-      await decider.givenEvents([hung, finished('reviewing')]).whenCommand(cmd).thenEvents(const []);
+      await decider
+          .givenEvents([
+            hung,
+            finished('reviewing'),
+            finished('finished'),
+            finished('iteration_two'),
+            finished('iteration_three'),
+          ])
+          .whenCommand(cmd)
+          .thenEvents(const []);
       await decider.givenEvents([started, WorkshopRestartedEvent(sessionId: s1)]).whenCommand(cmd).thenEvents(const []);
     });
   });

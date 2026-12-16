@@ -45,13 +45,16 @@ void main() {
       OpenQuestionHungEvent(sessionId: sessionId, openQuestion: OpenQuestion('What if customer declines?')),
     ]);
     final state = await WorkshopProgressService(eventStore: s).query(sessionId);
-    expect(state, expected('Review', ['Listen', 'Order', 'Decisions', 'Information', 'Rule', 'Open question']));
+    expect(
+      state,
+      expected('Review', ['Listen', 'Order', 'Decisions', 'Information', 'Rule', 'Automations', 'Open question']),
+    );
 
     final api = ApiRegistry();
     const WorkshopProgressSlice().registerApi(api, AppContext(eventStore: s));
     expect(await api.routes['query:workshop_progress']!({'sessionId': 'session-1'}), {
       'currentStep': 'Review',
-      'doneSteps': ['Listen', 'Order', 'Decisions', 'Information', 'Rule', 'Open question'],
+      'doneSteps': ['Listen', 'Order', 'Decisions', 'Information', 'Rule', 'Automations', 'Open question'],
     });
   });
 }

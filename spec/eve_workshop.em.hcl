@@ -582,7 +582,7 @@ state_change "start_workshop" {
 }
 
 state_view "workshop_progress" {
-  status = "planned"
+  status = "done"
 
   readmodel "workshop_progress" {
     question = "In which of the ten steps is the learner, and which steps are done?"
@@ -877,7 +877,7 @@ state_change "continue_workshop" {
     iteration_three -> completed.
     A Continue that only closes Eve's reply inside a stage records nothing.
   EOT
-  status      = "planned"
+  status      = "done"
 
   screen "eve_continue" {
     actor = actor.learner
@@ -1317,7 +1317,7 @@ state_view "wall" {
 }
 
 state_view "current_question" {
-  status = "planned"
+  status = "done"
 
   readmodel "current_question" {
     question = "Which question does the learner answer now, and which of its options are already struck?"
@@ -1906,7 +1906,7 @@ state_view "workshop_result" {
 
 state_change "restart_workshop" {
   description = "Trigger: the learner selects Restart at any time, or “Play again” on the result. Precondition: a session runs. The session ends, and Eve says welcome again. A new session starts when the learner is ready."
-  status      = "planned"
+  status      = "done"
 
   screen "restart_button" {
     actor = actor.learner
