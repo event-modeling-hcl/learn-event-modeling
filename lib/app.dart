@@ -9,6 +9,7 @@ import 'bounded_contexts/workshop/api.dart';
 import 'composition/workshop_controller.dart';
 import 'platform/browser/local_storage_json_storage.dart';
 import 'platform/event_store/json_event_store.dart';
+import 'ui/blueprint_studio_overlay.dart';
 import 'ui/event_store_sidebar.dart';
 import 'ui/help_overlay.dart';
 import 'ui/workshop_content.dart';
@@ -41,6 +42,8 @@ class _AppState extends State<App> {
   bool _sidebarOpen = false;
   EventSidebarTab _sidebarTab = EventSidebarTab.events;
   bool _helpOpen = false;
+  bool _blueprintOpen = false;
+  int _blueprintIteration = 1;
   String _lastPulsed = '';
   StreamSubscription<web.KeyboardEvent>? _globalKeySub;
 
@@ -66,7 +69,9 @@ class _AppState extends State<App> {
 
   void _onGlobalKeyDown(web.KeyboardEvent e) {
     if (e.key == 'Escape') {
-      if (_helpOpen) {
+      if (_blueprintOpen) {
+        setState(() => _blueprintOpen = false);
+      } else if (_helpOpen) {
         setState(() => _helpOpen = false);
       } else if (_sidebarOpen) {
         setState(() => _sidebarOpen = false);
@@ -372,6 +377,12 @@ class _AppState extends State<App> {
         span(id: 'short', [.text('Step ${stepIndex + 1} of ${workshopSteps.length}: $currentStep')]),
         span(styles: const Styles(whiteSpace: .noWrap), [
           button(
+            id: 'blueprint-toggle',
+            type: .button,
+            onClick: () => setState(() => _blueprintOpen = true),
+            [.text('Blueprint')],
+          ),
+          button(
             id: 'events-toggle',
             type: .button,
             attributes: {
@@ -460,6 +471,12 @@ class _AppState extends State<App> {
         open: _helpOpen,
         onClose: () => setState(() => _helpOpen = false),
         onClearStorage: _onClearStorage,
+      ),
+      BlueprintStudioOverlay(
+        open: _blueprintOpen,
+        iteration: _blueprintIteration,
+        onSelectIteration: (iter) => setState(() => _blueprintIteration = iter),
+        onClose: () => setState(() => _blueprintOpen = false),
       ),
     ]);
   }
