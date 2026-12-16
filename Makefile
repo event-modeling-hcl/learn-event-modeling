@@ -7,7 +7,7 @@ EMHCL ?= emhcl
 DART ?= dart
 JASPR ?= jaspr
 
-MODEL_FILES := spec/eve_workshop.em.hcl spec/bike_repair_shop.em.hcl
+MODEL_FILES := spec/eve_workshop.em.hcl spec/bike_repair_shop.em.hcl spec/bike_repair_shop_v2.em.hcl spec/bike_repair_shop_v3.em.hcl
 MODEL_DIR := docs/event-modeling
 PAGES_DIR := build/pages
 VERSION := $(shell sed -n 's/^version: *//p' pubspec.yaml)
@@ -25,16 +25,22 @@ deps: ## Resolve Dart package dependencies
 model-validate: ## Validate all Event Modeling HCL models
 	$(EMHCL) validate spec/eve_workshop.em.hcl
 	$(EMHCL) validate spec/bike_repair_shop.em.hcl
+	$(EMHCL) validate spec/bike_repair_shop_v2.em.hcl
+	$(EMHCL) validate spec/bike_repair_shop_v3.em.hcl
 	$(EMHCL) validate $(MODEL_DIR)
 
 model-fmt-check: ## Check formatting of all Event Modeling HCL models
 	$(EMHCL) fmt --check spec/eve_workshop.em.hcl
 	$(EMHCL) fmt --check spec/bike_repair_shop.em.hcl
+	$(EMHCL) fmt --check spec/bike_repair_shop_v2.em.hcl
+	$(EMHCL) fmt --check spec/bike_repair_shop_v3.em.hcl
 	$(EMHCL) fmt --check $(MODEL_DIR)
 
 model-fmt: ## Format all Event Modeling HCL models in place
 	$(EMHCL) fmt -w spec/eve_workshop.em.hcl
 	$(EMHCL) fmt -w spec/bike_repair_shop.em.hcl
+	$(EMHCL) fmt -w spec/bike_repair_shop_v2.em.hcl
+	$(EMHCL) fmt -w spec/bike_repair_shop_v3.em.hcl
 	$(EMHCL) fmt -w $(MODEL_DIR)
 
 fmt-check: ## Check Dart code formatting without modifying files
