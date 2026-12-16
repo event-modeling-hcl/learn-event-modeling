@@ -1132,7 +1132,7 @@ state_change "hang_fact_note" {
 }
 
 state_view "wall" {
-  status = "planned"
+  status = "done"
 
   readmodel "wall" {
     question = "What does the paper wall show now?"
@@ -1521,7 +1521,7 @@ state_change "answer_question" {
     the wall?” The most probable answer / A pink note with the question,
     correct / Nothing.
   EOT
-  status      = "planned"
+  status      = "done"
 
   screen "question_card" {
     actor  = actor.learner

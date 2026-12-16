@@ -105,6 +105,12 @@ void main() {
           .givenEvents([OpenQuestionHungEvent(sessionId: sid, openQuestion: OpenQuestion('Q?'))])
           .thenState(WallState.initial.copyWith(openQuestionNote: true));
     });
+
+    test('What does the paper wall show now? - automation_and_translation_notes', () {
+      wallView
+          .givenEvents([ans('automation_for_quote'), ans('translation_for_payment')])
+          .thenState(WallState.initial.copyWith(automationNote: true, translationNote: true));
+    });
   });
 
   group('laws', () {

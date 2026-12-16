@@ -39,6 +39,8 @@ void main() {
     final result = await api.routes['query:wall']!({'sessionId': 'session-1'}) as Map<String, Object?>;
     expect(result['ruleNote'], isFalse);
     expect(result['openQuestionNote'], isFalse);
+    expect(result['automationNote'], isFalse);
+    expect(result['translationNote'], isFalse);
     expect((result['places'] as List<Object?>).first, {
       'place': 1,
       'factName': 'Bike received',

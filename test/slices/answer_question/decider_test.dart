@@ -70,6 +70,43 @@ void main() {
         _ok('review_fact', 'Appointment canceled', r),
       ]);
     });
+
+    test('handles automation, translation, and iteration 2-3 questions', () async {
+      await _d
+          .givenEvents(const [])
+          .whenCommand(_cmd('automation_for_quote', 'A todo list feeds a processor gear, which sends a command'))
+          .thenEvents([
+            _ok(
+              'automation_for_quote',
+              'A todo list feeds a processor gear, which sends a command',
+              'Yes. Price proposed updates the todo list Quotes to send. '
+                  'The Quote sender gear reads it and runs Send price quote, producing Quote sent.',
+            ),
+          ]);
+      await _d
+          .givenEvents(const [])
+          .whenCommand(
+            _cmd('translation_for_payment', 'Store the external gateway payload directly inside the shop read models'),
+          )
+          .thenEvents([
+            _miss(
+              'translation_for_payment',
+              'Store the external gateway payload directly inside the shop read models',
+              'translation',
+              'What happens to your shop views when the card terminal changes its JSON format?',
+            ),
+          ]);
+      for (final (q, opt) in const [
+        ('iter2_information_completeness', 'No — Bike received already recorded problem in FStore SQL'),
+        ('iter2_bounded_slice', 'Only lib/slices/price_to_accept/ — zero other slices change'),
+        ('iter3_delete_slice', 'Delete the slice folder; historical quote_sent events stay in FStore SQL'),
+        ('iter3_add_decline', 'Add two new isolated slice folders reading existing events from FStore SQL'),
+      ]) {
+        final events = await _d.decide(_cmd(q, opt), _d.initialState).toList();
+        expect(events, hasLength(1));
+        expect(events.single, isA<QuestionAnsweredEvent>());
+      }
+    });
   });
   group('property_laws', () {
     // @requires state == fold(initialState, given)

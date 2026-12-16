@@ -37,6 +37,12 @@ final wallView = View<WallState, WorkshopEvent>(
     QuestionAnsweredEvent(:final questionId) when questionId.value == 'source_of_phone_number' => state.copyWith(
       places: _map(state.places, (p) => p.copyWith(listName: _lists[p.place])),
     ),
+    QuestionAnsweredEvent(:final questionId) when questionId.value == 'automation_for_quote' => state.copyWith(
+      automationNote: true,
+    ),
+    QuestionAnsweredEvent(:final questionId) when questionId.value == 'translation_for_payment' => state.copyWith(
+      translationNote: true,
+    ),
     StageFinishedEvent(:final stage) when stage.value == 'naming_decisions' => state.copyWith(
       places: _map(state.places, _decide),
     ),

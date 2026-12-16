@@ -11,6 +11,8 @@ const Map<String, String> _topicLabels = {
   'command': 'what a command is',
   'information': 'where information comes from',
   'rule': 'how to find a rule',
+  'automation': 'how an automation works',
+  'translation': 'how a translation works',
   'open_question': 'what to do with an open question',
 };
 
