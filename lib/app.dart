@@ -44,6 +44,8 @@ class _AppState extends State<App> {
   bool _helpOpen = false;
   bool _blueprintOpen = false;
   int _blueprintIteration = 1;
+  BlueprintTab _blueprintTab = BlueprintTab.board;
+  String _blueprintCopyStatus = '';
   String _lastPulsed = '';
   StreamSubscription<web.KeyboardEvent>? _globalKeySub;
 
@@ -285,6 +287,15 @@ class _AppState extends State<App> {
     }
   }
 
+  Future<void> _onCopyBlueprintModel(String text) async {
+    try {
+      await web.window.navigator.clipboard.writeText(text).toDart;
+      setState(() => _blueprintCopyStatus = 'Copied.');
+    } catch (_) {
+      setState(() => _blueprintCopyStatus = 'Copy blocked.');
+    }
+  }
+
   Future<void> _onCopyEventJson() async {
     final text = _snapshot?.rawJson ?? '[]';
     try {
@@ -475,7 +486,18 @@ class _AppState extends State<App> {
       BlueprintStudioOverlay(
         open: _blueprintOpen,
         iteration: _blueprintIteration,
-        onSelectIteration: (iter) => setState(() => _blueprintIteration = iter),
+        tab: _blueprintTab,
+        iterationOneModel: snap.result.modelFile,
+        copyStatus: _blueprintCopyStatus,
+        onSelectIteration: (iter) => setState(() {
+          _blueprintIteration = iter;
+          _blueprintCopyStatus = '';
+        }),
+        onSelectTab: (tab) => setState(() {
+          _blueprintTab = tab;
+          _blueprintCopyStatus = '';
+        }),
+        onCopyModel: _onCopyBlueprintModel,
         onClose: () => setState(() => _blueprintOpen = false),
       ),
     ]);
