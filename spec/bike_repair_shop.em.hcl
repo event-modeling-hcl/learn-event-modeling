@@ -8,11 +8,13 @@ board {
     workflow.receive_bike,
     workflow.bikes_to_check,
     workflow.propose_price,
+    workflow.send_price_quote,
     workflow.price_to_accept,
     workflow.accept_price,
     workflow.repairs_to_start,
     workflow.start_repair,
     workflow.finish_repair,
+    workflow.translate_payment,
     workflow.bikes_to_return,
     workflow.return_bike,
   ]
@@ -20,28 +22,27 @@ board {
 
 chapter "from_received_to_returned" {
   description = <<-EOT
-    A customer brings a bike. The shop repairs it after the customer accepts
-    the price. The chapter ends when the customer has the bike again.
-    Six facts, in time order: Bike received, Price proposed, Price accepted,
-    Repair started, Repair finished, Bike returned. Before each fact, one
-    role decides: the shop owner (Rosa) receives and returns the bike, the
-    mechanic (Idris) proposes the price and starts and finishes the repair,
-    and the customer accepts the price. Four lists show the work: bikes to
-    check and repairs to start for the mechanic, the price to accept for the
-    customer, and bikes to return, with the phone number, for the shop
-    owner.
-    Rule: no repair without an accepted price. Open: what happens when the
-    customer declines the price.
+    Iteration 1 of the bicycle repair shop. A customer brings a bike. The shop
+    repairs it after the customer accepts the price. Every human step passes
+    through a screen with an actor: a read model feeds a screen for an actor to
+    read, and a command starts from a screen used by an actor. An automation
+    (send_price_quote) sends the proposed price to the customer from its todo
+    list without a person clicking a button. A translation (translate_payment)
+    turns a webhook from the external card terminal into an internal repair_paid
+    event. Rule: no repair without an accepted price. Open: what happens when
+    the customer declines the price.
   EOT
   workflows = [
     workflow.receive_bike,
     workflow.bikes_to_check,
     workflow.propose_price,
+    workflow.send_price_quote,
     workflow.price_to_accept,
     workflow.accept_price,
     workflow.repairs_to_start,
     workflow.start_repair,
     workflow.finish_repair,
+    workflow.translate_payment,
     workflow.bikes_to_return,
     workflow.return_bike,
   ]
@@ -60,6 +61,49 @@ actor "mechanic" {
 actor "customer" {
   description   = "A person who brings a bike to the shop and accepts the proposed price. Cannot propose a price, and cannot start or finish a repair."
   auth_required = false
+}
+
+system "card_terminal" {
+  description = "External payment terminal provider that captures card payments and emits webhooks."
+  external    = true
+}
+
+bounded_context "payment_gateway" {
+  description = "External card payment facts reported by the card terminal."
+  owner       = system.card_terminal
+  external    = true
+
+  field_type "gateway_tx_id" {
+    type         = "String"
+    id_attribute = true
+    example      = "tx-901"
+  }
+
+  field_type "external_ticket_ref" {
+    type    = "String"
+    example = "T-17"
+  }
+
+  field_type "amount_cents" {
+    type    = "Int"
+    example = 18000
+  }
+
+  event "payment_captured" {
+    field "gateway_tx_id" {
+      type              = field_type.gateway_tx_id
+      deduplication_key = true
+    }
+
+    field "external_ticket_ref" {
+      type            = field_type.external_ticket_ref
+      correlation_key = true
+    }
+
+    field "amount_cents" {
+      type = field_type.amount_cents
+    }
+  }
 }
 
 bounded_context "repair_shop" {
@@ -96,6 +140,11 @@ bounded_context "repair_shop" {
   field_type "price" {
     type    = "Decimal"
     example = 180
+  }
+
+  field_type "payment_reference" {
+    type    = "String"
+    example = "tx-901"
   }
 
   event "bike_received" {
@@ -141,6 +190,24 @@ bounded_context "repair_shop" {
     aggregate = aggregate.repair
     fields = [
       field_type.repair_shop.ticket_number,
+    ]
+  }
+
+  event "quote_sent" {
+    aggregate = aggregate.repair
+    fields = [
+      field_type.repair_shop.ticket_number,
+      field_type.repair_shop.customer_phone,
+      field_type.repair_shop.price,
+    ]
+  }
+
+  event "repair_paid" {
+    aggregate = aggregate.repair
+    fields = [
+      field_type.repair_shop.ticket_number,
+      field_type.repair_shop.price,
+      field_type.repair_shop.payment_reference,
     ]
   }
 }
@@ -347,6 +414,11 @@ decision "no_repair_without_accepted_price" {
   statement = "Idris starts a repair only after the customer accepts the price."
   reason    = "Rosa said that a repair can start when the bike is here. Idris did not agree. The last time a repair started without a yes, the customer refused to pay 180 euros, and Rosa lost the money."
   on        = invalid_transition.repair.start_without_accepted_price
+}
+
+decision "screens_separate_views_from_commands" {
+  statement = "A read model feeds a screen for an actor to read, and a command starts from a screen used by an actor. Never draw an arrow directly from a read model to a command."
+  reason    = "People decide by looking at a screen; only an automation processor reads a todo list and issues a command without a human screen."
 }
 
 hotspot "customer_declines_the_price" {
@@ -961,6 +1033,168 @@ state_change "return_bike" {
     then {
       examples = [{ ticket_number = "T-17" }]
       event    = event.repair_shop.bike_returned
+    }
+  }
+}
+
+automation "send_price_quote" {
+  description = "Automation slice: after Idris proposes a price, a background processor reads its quotes_to_send todo list and dispatches send_price_quote without a human screen."
+
+  readmodel "quotes_to_send" {
+    question = "Which proposed prices still need an SMS quote sent to the customer?"
+    fields   = [field_type.repair_shop.ticket_number, field_type.repair_shop.customer_phone, field_type.repair_shop.price]
+    from     = [event.repair_shop.bike_received, event.repair_shop.price_proposed, event.repair_shop.quote_sent]
+    to       = [processor.quote_sender]
+  }
+
+  processor "quote_sender" {
+    fields = [field_type.repair_shop.ticket_number, field_type.repair_shop.customer_phone, field_type.repair_shop.price]
+    to     = [command.send_price_quote]
+  }
+
+  command "send_price_quote" {
+    aggregate = aggregate.repair_shop.repair
+    fields    = [field_type.repair_shop.ticket_number, field_type.repair_shop.customer_phone, field_type.repair_shop.price]
+    to        = [event.repair_shop.quote_sent]
+  }
+
+  scenario "proposed_price_enters_todo_list" {
+    case = "appear"
+
+    given {
+      examples = [{ ticket_number = "T-17", customer_name = "Samira", customer_phone = "555-0142", problem = "The brake makes a noise." }]
+      event    = event.repair_shop.bike_received
+    }
+
+    given {
+      examples = [{ ticket_number = "T-17", price = 180 }]
+      event    = event.repair_shop.price_proposed
+    }
+
+    then {
+      examples  = [{ ticket_number = "T-17", customer_phone = "555-0142", price = 180 }]
+      readmodel = readmodel.quotes_to_send
+    }
+  }
+
+  scenario "quote_sender_dispatches_send_price_quote" {
+    case = "happy_path"
+
+    given {
+      examples  = [{ ticket_number = "T-17", customer_phone = "555-0142", price = 180 }]
+      readmodel = readmodel.quotes_to_send
+    }
+
+    when {
+      processor = processor.quote_sender
+    }
+
+    then {
+      examples = [{ ticket_number = "T-17", customer_phone = "555-0142", price = 180 }]
+      command  = command.send_price_quote
+    }
+  }
+
+  scenario "sent_quote_leaves_todo_list" {
+    case = "disappear"
+
+    given {
+      examples = [{ ticket_number = "T-17", customer_name = "Samira", customer_phone = "555-0142", problem = "The brake makes a noise." }]
+      event    = event.repair_shop.bike_received
+    }
+
+    given {
+      examples = [{ ticket_number = "T-17", price = 180 }]
+      event    = event.repair_shop.price_proposed
+    }
+
+    given {
+      examples = [{ ticket_number = "T-17", customer_phone = "555-0142", price = 180 }]
+      event    = event.repair_shop.quote_sent
+    }
+
+    then {
+      expect_empty_list = true
+      readmodel         = readmodel.quotes_to_send
+    }
+  }
+}
+
+automation "translate_payment" {
+  description = "Translation slice: converts an external payment_gateway.payment_captured webhook into the internal repair_shop.repair_paid event, converting cents to euros and deduplicating by gateway_tx_id."
+
+  readmodel "captured_payments_to_record" {
+    question = "Which captured card payments have not yet been recorded on a repair?"
+    fields   = [field_type.payment_gateway.gateway_tx_id, field_type.payment_gateway.external_ticket_ref, field_type.payment_gateway.amount_cents]
+    from     = [event.payment_gateway.payment_captured, event.repair_shop.repair_paid]
+    to       = [processor.payment_translator]
+  }
+
+  processor "payment_translator" {
+    fields = [field_type.repair_shop.ticket_number, field_type.repair_shop.price, field_type.repair_shop.payment_reference]
+    to     = [command.record_payment]
+  }
+
+  command "record_payment" {
+    aggregate = aggregate.repair_shop.repair
+    fields    = [field_type.repair_shop.ticket_number, field_type.repair_shop.price, field_type.repair_shop.payment_reference]
+    to        = [event.repair_shop.repair_paid]
+  }
+
+  field_source {
+    inputs = [readmodel.captured_payments_to_record.field.external_ticket_ref]
+    target = processor.payment_translator.field.ticket_number
+  }
+
+  field_source {
+    inputs = [readmodel.captured_payments_to_record.field.gateway_tx_id]
+    target = processor.payment_translator.field.payment_reference
+  }
+
+  field_source {
+    description = "price in euros is amount_cents divided by 100"
+    inputs      = [readmodel.captured_payments_to_record.field.amount_cents]
+    target      = processor.payment_translator.field.price
+  }
+
+  scenario "captured_payment_is_translated" {
+    case = "happy_path"
+
+    given {
+      examples  = [{ gateway_tx_id = "tx-901", external_ticket_ref = "T-17", amount_cents = 18000 }]
+      readmodel = readmodel.captured_payments_to_record
+    }
+
+    when {
+      processor = processor.payment_translator
+    }
+
+    then {
+      examples = [{ ticket_number = "T-17", price = 180, payment_reference = "tx-901" }]
+      command  = command.record_payment
+    }
+  }
+
+  scenario "duplicate_webhook_is_ignored" {
+    case = "business_duplicate"
+
+    given {
+      examples = [{ gateway_tx_id = "tx-901", external_ticket_ref = "T-17", amount_cents = 18000 }]
+      event    = event.payment_gateway.payment_captured
+    }
+
+    given {
+      examples = [{ ticket_number = "T-17", price = 180, payment_reference = "tx-901" }]
+      event    = event.repair_shop.repair_paid
+    }
+
+    when {
+      processor = processor.payment_translator
+    }
+
+    then {
+      expect_no_dispatch = true
+      command            = command.record_payment
     }
   }
 }
