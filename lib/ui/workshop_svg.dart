@@ -8,12 +8,22 @@ export 'workshop_characters_svg.dart' show personSvgBody, portraitCrop;
 
 const double wallX0 = 560;
 const double wallDx = 400;
-const double worldEnd = 3140;
+const double worldEnd = 3160;
 const double floorY = 592;
-const double rowCommandY = 122;
-const double rowEventY = 274;
+const double rowScreenY = 96;
+const double rowCommandY = 206;
+const double rowEventY = 324;
 const double rosaX = 800;
 const double idrisX = 1960;
+
+const _screenLabels = <int, (String title, String actor)>{
+  0: ('Receive form', 'Rosa'),
+  1: ('Price form', 'Idris'),
+  2: ('Price card', 'Customer'),
+  3: ('Work queue', 'Idris'),
+  4: ('Workbench', 'Idris'),
+  5: ('Return desk', 'Rosa'),
+};
 
 double placeX(int zeroBasedIndex) => wallX0 + zeroBasedIndex * wallDx;
 
@@ -75,24 +85,84 @@ String _windowSvg(int x) =>
 String _escapeXml(String raw) =>
     raw.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;');
 
-String _noteSvg(double x, double y, String title, String color, {String? top, bool settled = false}) {
+String _noteSvg(
+  double x,
+  double y,
+  String title,
+  String color, {
+  String? top,
+  bool settled = false,
+  double halfW = 58,
+  double halfH = 40,
+  bool dashed = false,
+}) {
   final words = title.split(' ');
   final lines = words.length < 2
       ? [title]
       : words.length == 2
       ? words
       : [words.sublist(0, (words.length / 2).ceil()).join(' '), words.sublist((words.length / 2).ceil()).join(' ')];
-  final topEl = top == null ? '' : '<text y="-28" font-size="13" style="font-weight:500">${_escapeXml(top)}</text>';
+  final fontSize = halfW < 52 ? 15 : 18;
+  final lineGap = halfW < 52 ? 17 : 20;
+  final topEl = top == null
+      ? ''
+      : '<text y="${-halfH + 16}" font-size="${halfW < 52 ? 10 : 12}" style="font-weight:600">${_escapeXml(top)}</text>';
+  final startY = top != null ? (lines.length > 1 ? 2 : 10) : (lines.length > 1 ? -4 : 6);
   final textEls = [
     for (var k = 0; k < lines.length; k++)
-      '<text y="${(top != null ? 4 : (lines.length > 1 ? -4 : 8)) + k * 23}" font-size="21">${_escapeXml(lines[k])}</text>',
+      '<text y="${startY + k * lineGap}" font-size="$fontSize">${_escapeXml(lines[k])}</text>',
   ].join();
   final cls = settled ? 'note settled' : 'note';
+  final dash = dashed ? ' stroke-dasharray="6 4"' : '';
   return '<g transform="translate($x $y)"><g class="$cls">'
-      '<path d="M-66-50H66V44L48 52H-66z" fill="$color" stroke="#2c2438" stroke-width="1.6"/>'
-      '<path d="M66 44L48 52 50 38z" fill="#0003"/>'
-      '<rect x="-18" y="-57" width="36" height="13" fill="#fffb" transform="rotate(-2)"/>'
+      '<path d="M-$halfW-${halfH}H${halfW}V${halfH - 8}L${halfW - 14} ${halfH}H-${halfW}z" fill="$color" stroke="#2c2438" stroke-width="1.6"$dash/>'
+      '<path d="M$halfW ${halfH - 8}L${halfW - 14} $halfH ${halfW - 12} ${halfH - 12}z" fill="#0003"/>'
+      '<rect x="-15" y="${-halfH - 6}" width="30" height="10" fill="#fffb" transform="rotate(-2)"/>'
       '$topEl$textEls</g></g>';
+}
+
+/// Wireframe screen sticky with an attached yellow actor sticky beside it.
+String _screenWithActorSvg(double x, double y, String title, String actor, {bool settled = false}) {
+  final cls = settled ? 'note settled' : 'note';
+  return '<g transform="translate($x $y)" class="screen-sticky"><g class="$cls">'
+      // White wireframe screen card
+      '<rect x="-52" y="-28" width="112" height="56" rx="5" fill="#fffdf9" stroke="#2c2438" stroke-width="1.8"/>'
+      '<path d="M-52-14H60" stroke="#2c2438" stroke-width="1.4"/>'
+      '<circle cx="-43" cy="-21" r="2.2" fill="#e06c75"/>'
+      '<circle cx="-35" cy="-21" r="2.2" fill="#e5c07b"/>'
+      '<circle cx="-27" cy="-21" r="2.2" fill="#68b86b"/>'
+      '<text x="4" y="4" font-size="13" style="font-weight:700">${_escapeXml(title)}</text>'
+      '<rect x="-38" y="13" width="44" height="6" rx="2" fill="#dde5ee"/>'
+      '<rect x="14" y="11" width="34" height="10" rx="3" fill="#79b6ff" stroke="#2c2438" stroke-width="1"/>'
+      // Attached yellow actor sticky on the left edge
+      '<g transform="translate(-62 -8) rotate(-4)" class="actor-sticky">'
+      '<rect x="-24" y="-20" width="48" height="36" rx="2" fill="#ffe98a" stroke="#2c2438" stroke-width="1.4"/>'
+      '<circle cx="0" cy="-10" r="4.5" fill="#2c2438"/>'
+      '<path d="M-7 1q7-7 14 0" fill="none" stroke="#2c2438" stroke-width="1.8" stroke-linecap="round"/>'
+      '<text x="0" y="12" font-size="9.5" style="font-weight:700">${_escapeXml(actor)}</text>'
+      '</g></g></g>';
+}
+
+/// Automation or translation processor sticky with a gear emblem.
+String _gearStickySvg(
+  double x,
+  double y,
+  String title,
+  String subtitle,
+  String fill, {
+  bool settled = false,
+}) {
+  final cls = settled ? 'note settled' : 'note';
+  return '<g transform="translate($x $y)" class="gear-sticky"><g class="$cls">'
+      '<rect x="-56" y="-28" width="112" height="56" rx="10" fill="$fill" stroke="#2c2438" stroke-width="1.8"/>'
+      '<g transform="translate(-36 0)" fill="none" stroke="#2c2438" stroke-width="1.8">'
+      '<circle r="9" fill="#fffdf9"/>'
+      '<circle r="3.2" fill="#2c2438"/>'
+      '<path d="M0-13v4M0 9v4M-13 0h4M9 0h4M-9-9l3 3M6 6l3 3M9-9l-3 3M-6 6l-3 3" stroke-linecap="round"/>'
+      '</g>'
+      '<text x="14" y="-6" font-size="10" style="font-weight:600">${_escapeXml(subtitle)}</text>'
+      '<text x="14" y="12" font-size="13" style="font-weight:700">${_escapeXml(title)}</text>'
+      '</g></g>';
 }
 
 String buildBackgroundSvg() {
@@ -128,7 +198,7 @@ String buildBackgroundSvg() {
       '<path d="M-80 4v20M80 4v20" stroke="#3c2d26" stroke-width="8"/>$shelf</g>',
     );
   }
-  buf.write('<path d="M410 46H2910" stroke="#3c2d26" stroke-width="10" stroke-linecap="round"/>');
+  buf.write('<path d="M410 46H2940" stroke="#3c2d26" stroke-width="10" stroke-linecap="round"/>');
   return buf.toString();
 }
 
@@ -145,6 +215,8 @@ String buildWallSvg({
   required List<WallPlace> places,
   required bool ruleNote,
   required bool openQuestionNote,
+  bool automationNote = false,
+  bool translationNote = false,
   required bool orderingStage,
   required bool hasSelectedNoteInHand,
   required Set<String> settledNotes,
@@ -152,10 +224,10 @@ String buildWallSvg({
   final buf = StringBuffer();
   for (var i = 0; i < 6; i++) {
     final a = i == 0 ? 420.0 : placeX(i) - 200;
-    final b = i == 5 ? 2900.0 : placeX(i) + 200;
+    final b = i == 5 ? 2930.0 : placeX(i) + 200;
     final lit = places[i].factName != null;
     buf.write(
-      '<g class="${lit ? 'lit' : ''}"><rect class="sheet" x="$a" y="50" width="${b - a}" height="312" shape-rendering="crispEdges"/></g>',
+      '<g class="${lit ? 'lit' : ''}"><rect class="sheet" x="$a" y="50" width="${b - a}" height="340" shape-rendering="crispEdges"/></g>',
     );
   }
   for (var i = 0; i < 6; i++) {
@@ -165,12 +237,20 @@ String buildWallSvg({
       '<g class="${lit ? 'lit' : ''}" style="pointer-events:none"><path class="cone" d="M${x - 26} 30L${x - 190} 592H${x + 190}L${x + 26} 30z" fill="url(#cone)"/></g>',
     );
   }
-  buf.write('<path d="M440 198H2870M2858 190l14 8-14 8" fill="none" stroke="#2c243855" stroke-width="3"/>');
+  // Subtle swimlane dividers: Screens & Actors | Commands & Views | Events
+  buf
+    ..write('<path d="M438 144H2912" fill="none" stroke="#2c243826" stroke-width="2" stroke-dasharray="7 6"/>')
+    ..write('<path d="M438 264H2912M2900 256l14 8-14 8" fill="none" stroke="#2c243855" stroke-width="3"/>');
   for (var i = 0; i < 6; i++) {
     final x = placeX(i);
     final wp = places[i];
+    if (wp.decisionName != null) {
+      // Arrow DOWN from Screen sticky to blue Command sticky
+      buf.write('<path d="M$x 125v38m-6-8l6 9 6-9" fill="none" stroke="#2c2438" stroke-width="2.6"/>');
+    }
     if (wp.decisionName != null && wp.factName != null) {
-      buf.write('<path d="M$x 174v46m-7-9l7 10 7-10" fill="none" stroke="#2c2438" stroke-width="3"/>');
+      // Arrow DOWN from blue Command sticky to orange Event sticky
+      buf.write('<path d="M$x 246v36m-6-8l6 9 6-9" fill="none" stroke="#2c2438" stroke-width="2.6"/>');
     }
     if (wp.factName != null) {
       buf.write(_noteSvg(x, rowEventY, wp.factName!, '#ffa63d', settled: settledNotes.contains('f:$i')));
@@ -178,58 +258,193 @@ String buildWallSvg({
       final ready = hasSelectedNoteInHand ? 'ready' : '';
       buf.write(
         '<g class="hook $ready" role="button" tabindex="0" aria-label="Place ${i + 1}" data-h="$i">'
-        '<rect x="${x - 66}" y="${rowEventY - 50}" width="132" height="102" rx="3"/>'
-        '<text x="$x" y="${rowEventY + 12}" font-size="34">${i + 1}</text></g>',
+        '<rect x="${x - 58}" y="${rowEventY - 40}" width="116" height="80" rx="3"/>'
+        '<text x="$x" y="${rowEventY + 11}" font-size="32">${i + 1}</text></g>',
       );
     } else {
       buf.write(
-        '<rect x="${x - 66}" y="${rowEventY - 50}" width="132" height="102" fill="none" stroke="#2c243844" stroke-width="2.5" stroke-dasharray="9 7"/>',
+        '<rect x="${x - 58}" y="${rowEventY - 40}" width="116" height="80" fill="none" stroke="#2c243844" stroke-width="2.5" stroke-dasharray="9 7"/>',
       );
     }
     if (wp.decisionName != null) {
-      buf.write(
-        _noteSvg(
-          x,
-          rowCommandY,
-          wp.decisionName!,
-          '#79b6ff',
-          top: wp.decisionActor,
-          settled: settledNotes.contains('c:$i'),
-        ),
-      );
+      final screenSpec = _screenLabels[i]!;
+      buf
+        ..write(
+          _screenWithActorSvg(
+            x,
+            rowScreenY,
+            screenSpec.$1,
+            screenSpec.$2,
+            settled: settledNotes.contains('c:$i'),
+          ),
+        )
+        ..write(
+          _noteSvg(
+            x,
+            rowCommandY,
+            wp.decisionName!,
+            '#79b6ff',
+            top: wp.decisionActor,
+            settled: settledNotes.contains('c:$i'),
+          ),
+        );
     }
     if (wp.listName != null) {
       final lx = x + 200;
-      buf.write(
-        '<path d="M${x + 70} 262Q$lx 240 $lx 180m-7 9l7-10 7 10M${lx + 68} 122h54m-9-7l10 7-10 7" fill="none" stroke="#2c2438" stroke-width="3"/>',
-      );
-      buf.write(
-        _noteSvg(lx, rowCommandY, wp.listName!, '#7fdd92', top: 'list', settled: settledNotes.contains('v:$i')),
-      );
+      final nextScreenX = placeX(i + 1);
+      // Event -> Read Model (upward), then Read Model -> Screen (upward to next screen; NEVER to a command!)
+      buf
+        ..write(
+          '<path d="M${x + 60} 312Q$lx 292 $lx 248m-6 8l6-9 6 9" fill="none" stroke="#2c2438" stroke-width="2.6"/>',
+        )
+        ..write(
+          '<path d="M$lx 165Q$lx 96 ${nextScreenX - 88} 96m-8-6l9 6-9 6" fill="none" stroke="#2c2438" stroke-width="2.6"/>',
+        )
+        ..write(
+          _noteSvg(lx, rowCommandY, wp.listName!, '#7fdd92', top: 'read model', settled: settledNotes.contains('v:$i')),
+        );
     }
   }
   if (ruleNote) {
     final cls = settledNotes.contains('rule') ? 'note settled' : 'note';
     buf.write(
-      '<g transform="translate(${placeX(2) + 200} 280)"><g class="$cls">'
-      '<path d="M-72-50H72V56H-72z" fill="#fff" stroke="#2c2438" stroke-width="2"/>'
-      '<text y="-28" font-size="16">Rule</text>'
-      '<text y="-4" font-size="16" style="font-weight:500">No repair without</text>'
-      '<text y="16" font-size="16" style="font-weight:500">an accepted price</text>'
-      '<path d="M-9 30l18 16m0-16l-18 16" stroke="#c2185b" stroke-width="4"/></g></g>',
+      '<g transform="translate(${placeX(2) + 200} 326)"><g class="$cls">'
+      '<path d="M-66-42H66V44H-66z" fill="#fff" stroke="#2c2438" stroke-width="2"/>'
+      '<text y="-22" font-size="14">Rule (GWT)</text>'
+      '<text y="-2" font-size="14" style="font-weight:500">No repair without</text>'
+      '<text y="15" font-size="14" style="font-weight:500">an accepted price</text>'
+      '<path d="M-8 24l16 14m0-14l-16 14" stroke="#c2185b" stroke-width="3.5"/></g></g>',
     );
   }
+  if (automationNote) {
+    final ax = placeX(1) + 200; // 1160
+    buf
+      // Price proposed -> Quotes to send (todo list) -> Quote sender (gear) -> Send quote -> Quote sent
+      ..write(
+        '<path d="M${placeX(1) + 60} 312Q${ax - 68} 290 ${ax - 68} 248m-5 7l5-8 5 8" fill="none" stroke="#2c2438" stroke-width="2.4"/>',
+      )
+      ..write(
+        '<path d="M${ax - 68} 166Q${ax - 68} 102 ${ax - 58} 102m-7-5l8 5-8 5" fill="none" stroke="#2c2438" stroke-width="2.4"/>',
+      )
+      ..write(
+        '<path d="M${ax + 56} 102Q${ax + 68} 102 ${ax + 68} 164m-5-7l5 8 5-8" fill="none" stroke="#2c2438" stroke-width="2.4"/>',
+      )
+      ..write(
+        '<path d="M${ax + 68} 246v36m-5-7l5 8 5-8" fill="none" stroke="#2c2438" stroke-width="2.4"/>',
+      )
+      ..write(
+        _gearStickySvg(ax, rowScreenY, 'Quote sender', 'automation', '#d8b4fe', settled: settledNotes.contains('auto')),
+      )
+      ..write(
+        _noteSvg(
+          ax - 68,
+          rowCommandY,
+          'Quotes to send',
+          '#7fdd92',
+          top: 'todo list',
+          halfW: 46,
+          halfH: 38,
+          settled: settledNotes.contains('auto'),
+        ),
+      )
+      ..write(
+        _noteSvg(
+          ax + 68,
+          rowCommandY,
+          'Send quote',
+          '#79b6ff',
+          top: 'auto cmd',
+          halfW: 46,
+          halfH: 38,
+          settled: settledNotes.contains('auto'),
+        ),
+      )
+      ..write(
+        _noteSvg(
+          ax + 68,
+          rowEventY,
+          'Quote sent',
+          '#ffa63d',
+          halfW: 46,
+          halfH: 38,
+          settled: settledNotes.contains('auto'),
+        ),
+      );
+  }
   if (openQuestionNote) {
+    final px = automationNote ? placeX(1) + 132 : placeX(1) + 200;
     buf.write(
       _noteSvg(
-        placeX(1) + 200,
+        px,
         rowEventY,
         'Customer says no?',
         '#ff7fab',
         top: 'open',
+        halfW: automationNote ? 48 : 58,
+        halfH: 38,
         settled: settledNotes.contains('pink'),
       ),
     );
+  }
+  if (translationNote) {
+    const tx = 2775.0;
+    buf
+      // External payment_gateway lane -> Payment translator gear -> Record payment -> Repair paid
+      ..write(
+        '<path d="M2696 286V110q0-14 14-14h7m-7-5l8 5-8 5" fill="none" stroke="#2c2438" stroke-width="2.4"/>',
+      )
+      ..write(
+        '<path d="M2831 96h14q10 0 10 10v58m-5-7l5 8 5-8" fill="none" stroke="#2c2438" stroke-width="2.4"/>',
+      )
+      ..write(
+        '<path d="M2855 246v36m-5-7l5 8 5-8" fill="none" stroke="#2c2438" stroke-width="2.4"/>',
+      )
+      ..write(
+        _gearStickySvg(
+          tx,
+          rowScreenY,
+          'Pay translator',
+          'translation',
+          '#99f6e4',
+          settled: settledNotes.contains('trans'),
+        ),
+      )
+      ..write(
+        _noteSvg(
+          2696,
+          rowEventY,
+          'Payment captured',
+          '#ffbe76',
+          top: 'external',
+          halfW: 48,
+          halfH: 38,
+          dashed: true,
+          settled: settledNotes.contains('trans'),
+        ),
+      )
+      ..write(
+        _noteSvg(
+          2855,
+          rowCommandY,
+          'Record payment',
+          '#79b6ff',
+          top: 'local cmd',
+          halfW: 48,
+          halfH: 38,
+          settled: settledNotes.contains('trans'),
+        ),
+      )
+      ..write(
+        _noteSvg(
+          2855,
+          rowEventY,
+          'Repair paid',
+          '#ffa63d',
+          halfW: 48,
+          halfH: 38,
+          settled: settledNotes.contains('trans'),
+        ),
+      );
   }
   for (var i = 0; i < 6; i++) {
     final x = placeX(i);

@@ -394,6 +394,8 @@ class _AppState extends State<App> {
           places: snap.wall.places,
           ruleNote: snap.wall.ruleNote,
           openQuestionNote: snap.wall.openQuestionNote,
+          automationNote: snap.wall.automationNote,
+          translationNote: snap.wall.translationNote,
           orderingStage: snap.stage == SessionLifecycleState.ordering,
           hasSelectedNoteInHand: _selectedHandNote != null,
           finale: snap.stage == SessionLifecycleState.finished,
