@@ -48,9 +48,13 @@ class HelpOverlay extends StatelessComponent {
             ]),
             p(classes: 'help-lead', [
               .text(
-                'Walk along the paper wall, listen to Rosa and Idris, and build the event model of their bicycle repair shop in seven steps: ',
+                'Walk along the paper wall, listen to Rosa and Idris, and build the event model of their bicycle repair shop across three iterations (10 steps): ',
               ),
-              b([.text('Listen, Order, Decisions, Information, Rule, Open question, and Review.')]),
+              b([
+                .text(
+                  'Listen, Order, Decisions, Information, Rule, Automations, Open question, Review, Iter 2, and Iter 3.',
+                ),
+              ]),
             ]),
             h3([.text('Controls')]),
             ul(classes: 'help-controls', [
@@ -77,6 +81,14 @@ class HelpOverlay extends StatelessComponent {
                 .text(') — Hang the orange fact note you hold in your hand.'),
               ]),
               li([
+                b([.text('Blueprint')]),
+                .text(
+                  ' — Open the Blueprint Studio for the Full Board, generated Shop App UI, FModel + FStore SQL architecture, and all 3 ',
+                ),
+                code([.text('.em.hcl')]),
+                .text(' models.'),
+              ]),
+              li([
                 b([.text('Events')]),
                 .text(' — Open the side drawer to watch live events saved to '),
                 code([.text('localStorage')]),
@@ -92,16 +104,26 @@ class HelpOverlay extends StatelessComponent {
             h3([.text('Sticky notes on the wall')]),
             ul(classes: 'help-legend', [
               li([
+                span(classes: 'chip scr', [.text('Screen + Actor')]),
+                .text(
+                  ' — Wireframe UI with an attached yellow actor sticky. Read models feed screens; commands start from screens (never Read Model → Command).',
+                ),
+              ]),
+              li([
                 span(classes: 'chip ev', [.text('Event')]),
-                .text(' — A past-tense fact that changed the shop.'),
+                .text(' — A past-tense fact stored in FStore SQL (dashed = external system).'),
               ]),
               li([
                 span(classes: 'chip cmd', [.text('Command')]),
-                .text(' — A decision made by a role before a fact.'),
+                .text(' — A decision sent from a screen or processor gear before a fact.'),
               ]),
               li([
                 span(classes: 'chip rm', [.text('Read model')]),
-                .text(' — A list that shows recorded facts to a person.'),
+                .text(' — A list projecting recorded events to a screen or todo list.'),
+              ]),
+              li([
+                span(classes: 'chip auto', [.text('Gear')]),
+                .text(' — An automation processor (purple) or external translation adapter (teal).'),
               ]),
               li([
                 span(classes: 'chip hot', [.text('Open question')]),

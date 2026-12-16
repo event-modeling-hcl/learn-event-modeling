@@ -7,8 +7,11 @@ const List<String> workshopSteps = [
   'Decisions',
   'Information',
   'Rule',
+  'Automations',
   'Open question',
   'Review',
+  'Iter 2',
+  'Iter 3',
 ];
 
 const Map<String, String> speakerNames = {
@@ -91,7 +94,7 @@ const Map<String, QuestionPromptSpec> questionPrompts = {
     speaker: 'eve',
     parts: [
       (
-        'Orange notes are facts. A decision comes before each fact. In this shop, a person in a role makes it; in other systems, the software can decide. Which decision leads to ',
+        'Orange notes are facts. Above each fact, an actor uses a screen to trigger a blue command (read models feed screens, never commands directly). Which decision leads to ',
         false,
       ),
       ('Bike received', true),
@@ -184,6 +187,107 @@ const Map<String, QuestionPromptSpec> questionPrompts = {
     speaker: 'eve',
     parts: [('An expert does not know the answer. What goes ', false), ('on the wall', true), ('?', false)],
     options: ['The most probable answer', 'A pink note with the question', 'Nothing'],
+  ),
+  'automation_for_quote': QuestionPromptSpec(
+    speaker: 'eve',
+    parts: [
+      ('Idris writes a price. The customer should get an SMS quote automatically without Rosa typing it. ', false),
+      ('How does an automation work on the wall?', true),
+    ],
+    options: [
+      'A todo list feeds a processor gear, which sends a command',
+      'Draw an arrow directly from the green list to the blue command',
+      'Idris sends the SMS inside the Propose a price command',
+    ],
+  ),
+  'translation_for_payment': QuestionPromptSpec(
+    speaker: 'eve',
+    parts: [
+      ('At pickup, an external card terminal emits ', false),
+      ('payment_captured (amount_cents = 18000)', true),
+      ('. How does a translation bring external facts into the shop?', false),
+    ],
+    options: [
+      'Store the external gateway payload directly inside the shop read models',
+      'A translator converts cents to euros, deduplicates, and runs Record payment',
+      'Let Rosa type the card receipt into the computer by hand',
+    ],
+  ),
+  'review_automation': QuestionPromptSpec(
+    speaker: 'eve',
+    parts: [
+      ('Now a hotel. After a booking is confirmed, an email must go out automatically. ', false),
+      ('What sits on the wall?', true),
+    ],
+    options: [
+      'An arrow directly from the read model to the command',
+      'A todo list, a processor gear, a command, and an event',
+      'A screen for the hotel receptionist',
+    ],
+  ),
+  'review_translation': QuestionPromptSpec(
+    speaker: 'eve',
+    parts: [
+      ('A shipping carrier sends a webhook with foreign tracking codes. ', false),
+      ('How does your model receive it?', true),
+    ],
+    options: [
+      'Every local read model subscribes straight to the carrier webhook',
+      'A translator maps and deduplicates the external event into a local command',
+      'Ignore duplicate webhooks and trust the network',
+    ],
+  ),
+  'iter2_information_completeness': QuestionPromptSpec(
+    speaker: 'eve',
+    parts: [
+      ('Iteration 2! Samira complains: “My price card only shows €180 — what problem are you fixing?” ', false),
+      ('To show problem on price_card, do we need a new input form?', true),
+    ],
+    options: [
+      'Yes — ask Idris to type the problem again when proposing a price',
+      'No — Bike received already recorded problem in FStore SQL',
+      'Yes — query the Bikes to check read model from another slice',
+    ],
+  ),
+  'iter2_bounded_slice': QuestionPromptSpec(
+    speaker: 'eve',
+    parts: [
+      (
+        'In our FModel + FStore SQL app, slices never import each other — domain events are the only interface. ',
+        false,
+      ),
+      ('Which slice folder must the AI agent rebuild to fix Samira’s screen?', true),
+    ],
+    options: [
+      'Rebuild receive_bike, propose_price, and price_to_accept together',
+      'Only lib/slices/price_to_accept/ — zero other slices change',
+      'Edit a shared BikeService class that all ten slices import',
+    ],
+  ),
+  'iter3_delete_slice': QuestionPromptSpec(
+    speaker: 'eve',
+    parts: [
+      ('Iteration 3! Rosa stops sending SMS quotes, so we delete ', false),
+      ('lib/slices/send_price_quote/', true),
+      ('. What happens to past quote_sent events in FStore SQL?', false),
+    ],
+    options: [
+      'Run a SQL DELETE to erase all quote_sent rows from the event store',
+      'Delete the slice folder; historical quote_sent events stay in FStore SQL',
+      'Keep the dead automation code forever in case another slice imports it',
+    ],
+  ),
+  'iter3_add_decline': QuestionPromptSpec(
+    speaker: 'eve',
+    parts: [
+      ('Rosa and Idris answer the Iteration 1 pink hotspot: declining a price gives free pickup. ', false),
+      ('How do we add decline_price and declined_bikes?', true),
+    ],
+    options: [
+      'Modify start_repair and return_bike to handle declined prices inside them',
+      'Add two new isolated slice folders reading existing events from FStore SQL',
+      'Migrate the whole database schema before adding the decline button',
+    ],
   ),
 };
 

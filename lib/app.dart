@@ -252,8 +252,14 @@ class _AppState extends State<App> {
     final stage = snap.stage;
 
     // Closing Eve's reply inside a multi-question stage records no event.
-    if ((stage == SessionLifecycleState.namingDecisions || stage == SessionLifecycleState.reviewing) &&
-        snap.currentQuestion.questionId != null) {
+    const multiQuestionStages = {
+      SessionLifecycleState.namingDecisions,
+      SessionLifecycleState.learningAutomations,
+      SessionLifecycleState.reviewing,
+      SessionLifecycleState.iterationTwo,
+      SessionLifecycleState.iterationThree,
+    };
+    if (multiQuestionStages.contains(stage) && snap.currentQuestion.questionId != null) {
       setState(() {
         _yesMessage = '';
         _whyMessage = '';
@@ -270,6 +276,8 @@ class _AppState extends State<App> {
     if (stage == SessionLifecycleState.listening) {
       _sceneBridge.walkTo(placeX(0) - 20, fast: true);
     } else if (stage == SessionLifecycleState.writingRule) {
+      _sceneBridge.walkTo(placeX(1) + 180, fast: true);
+    } else if (stage == SessionLifecycleState.learningAutomations) {
       _sceneBridge.walkTo(placeX(2) - 150, fast: true);
     }
   }
@@ -420,7 +428,7 @@ class _AppState extends State<App> {
           translationNote: snap.wall.translationNote,
           orderingStage: snap.stage == SessionLifecycleState.ordering,
           hasSelectedNoteInHand: _selectedHandNote != null,
-          finale: snap.stage == SessionLifecycleState.finished,
+          finale: snap.stage == SessionLifecycleState.finished || snap.stage == SessionLifecycleState.completed,
           goalSpeaker: goal,
           onPlayerMoved: _onPlayerMoved,
           onHookSelected: _onHangAtSlot,
@@ -467,6 +475,12 @@ class _AppState extends State<App> {
         onHangOpenQuestion: _onHangOpenQuestion,
         onContinue: _onContinue,
         onCopyFile: _onCopyFile,
+        onOpenBlueprint: (iter, tab) => setState(() {
+          _blueprintIteration = iter;
+          _blueprintTab = tab;
+          _blueprintCopyStatus = '';
+          _blueprintOpen = true;
+        }),
         onRestart: _onRestart,
       ),
       EventStoreSidebar(

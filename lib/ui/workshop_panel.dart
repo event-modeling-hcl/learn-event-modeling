@@ -3,6 +3,7 @@ import 'package:jaspr/jaspr.dart';
 
 import '../bounded_contexts/workshop/api.dart';
 import '../composition/workshop_controller.dart';
+import 'blueprint_studio_overlay.dart';
 import 'workshop_content.dart';
 import 'workshop_svg.dart';
 
@@ -35,6 +36,7 @@ class WorkshopPanel extends StatelessComponent {
     required this.onHangOpenQuestion,
     required this.onContinue,
     required this.onCopyFile,
+    required this.onOpenBlueprint,
     required this.onRestart,
   });
 
@@ -64,6 +66,7 @@ class WorkshopPanel extends StatelessComponent {
   final VoidCallback onHangOpenQuestion;
   final VoidCallback onContinue;
   final VoidCallback onCopyFile;
+  final void Function(int iteration, BlueprintTab tab) onOpenBlueprint;
   final VoidCallback onRestart;
 
   @override
@@ -289,11 +292,36 @@ class WorkshopPanel extends StatelessComponent {
           : 'Think again tomorrow about ${_joinTopics(topics)}.';
       return (
         'eve',
-        [.text('The wall is lit. $summaryText This is the event model of the shop, and it is a real file.')],
+        [
+          .text(
+            'Iteration 1 is complete! $summaryText Your event model is a real blueprint: inspect the Full Board, '
+            'the Shop App UI, and the FModel + FStore SQL vertical-slice architecture — then enter Iteration 2!',
+          ),
+        ],
         [
           div(classes: 'row', [
-            button(type: .button, classes: 'go', onClick: onCopyFile, [.text('Copy the .em.hcl file')]),
-            button(type: .button, onClick: onRestart, [.text('Play again')]),
+            button(
+              type: .button,
+              classes: 'go',
+              onClick: onContinue,
+              [.text('Start Iteration 2: Customer Feedback →')],
+            ),
+            button(
+              type: .button,
+              onClick: () => onOpenBlueprint(1, BlueprintTab.board),
+              [.text('Full Board')],
+            ),
+            button(
+              type: .button,
+              onClick: () => onOpenBlueprint(1, BlueprintTab.shopUi),
+              [.text('Shop App UI')],
+            ),
+            button(
+              type: .button,
+              onClick: () => onOpenBlueprint(1, BlueprintTab.architecture),
+              [.text('FModel + FStore SQL')],
+            ),
+            button(type: .button, onClick: onCopyFile, [.text('Copy .em.hcl')]),
             if (copyStatus.isNotEmpty)
               span(
                 id: 'ok',
@@ -303,10 +331,52 @@ class WorkshopPanel extends StatelessComponent {
               ),
           ]),
           details(id: 'file', open: fileOpen, [
-            summary([.text('Read the file')]),
+            summary([.text('Read the Iteration 1 .em.hcl file')]),
             pre(attributes: {'tabindex': '0'}, [.text(snapshot.result.modelFile)]),
           ]),
-          p(classes: 'small', [.text('The shop and its people are invented.')]),
+        ],
+      );
+    }
+
+    if (stage == SessionLifecycleState.completed) {
+      return (
+        'eve',
+        [
+          .text(
+            'All 3 iterations are complete! You modeled the shop with screens, actors, automations, and translations, '
+            'shipped a 1-slice fix in Iteration 2, and deleted an obsolete slice while keeping FStore SQL history in Iteration 3.',
+          ),
+        ],
+        [
+          div(classes: 'row', [
+            button(
+              type: .button,
+              classes: 'go',
+              onClick: () => onOpenBlueprint(3, BlueprintTab.board),
+              [.text('Open Iteration 3 Board')],
+            ),
+            button(
+              type: .button,
+              onClick: () => onOpenBlueprint(2, BlueprintTab.shopUi),
+              [.text('Iter 2 Before/After UI')],
+            ),
+            button(
+              type: .button,
+              onClick: () => onOpenBlueprint(3, BlueprintTab.architecture),
+              [.text('FModel + FStore SQL')],
+            ),
+            button(
+              type: .button,
+              onClick: () => onOpenBlueprint(3, BlueprintTab.model),
+              [.text('View All .em.hcl Files')],
+            ),
+            button(type: .button, onClick: onRestart, [.text('Play again')]),
+          ]),
+          p(classes: 'small', [
+            .text(
+              'Because domain events are the only interface between slices, you stay truly agile with zero coupling.',
+            ),
+          ]),
         ],
       );
     }
@@ -334,26 +404,57 @@ class WorkshopPanel extends StatelessComponent {
       for (final (text, isBold) in spec.parts) isBold ? b([.text(text)]) : Component.text(text),
     ];
     final showContinue = yesMessage.isNotEmpty || snapshot.currentQuestion.questionId == null;
+    final iterNum = stage == SessionLifecycleState.iterationTwo
+        ? 2
+        : (stage == SessionLifecycleState.iterationThree ? 3 : null);
+    final continueLabel = switch ((stage, snapshot.currentQuestion.questionId)) {
+      (SessionLifecycleState.iterationTwo, null) => 'Start Iteration 3: Delete & Evolve →',
+      (SessionLifecycleState.iterationThree, null) => 'Finish All 3 Iterations',
+      _ => 'Continue',
+    };
     return (
       spec.speaker,
       words,
-      showContinue
-          ? [
-              div(classes: 'row', [
-                button(type: .button, classes: 'go', onClick: onContinue, [.text('Continue')]),
-              ]),
-            ]
-          : [
-              div(classes: 'row', [
-                for (final opt in spec.options)
-                  button(
-                    type: .button,
-                    disabled: struck.contains(opt),
-                    onClick: () => onAnswerOption(activeQId!, opt),
-                    [.text(opt)],
-                  ),
-              ]),
-            ],
+      [
+        if (showContinue)
+          div(classes: 'row', [
+            button(type: .button, classes: 'go', onClick: onContinue, [.text(continueLabel)]),
+            if (iterNum != null)
+              button(
+                type: .button,
+                onClick: () => onOpenBlueprint(iterNum, BlueprintTab.shopUi),
+                [.text('Inspect Iter $iterNum UI & Board')],
+              ),
+          ])
+        else
+          div(classes: 'row', [
+            for (final opt in spec.options)
+              button(
+                type: .button,
+                disabled: struck.contains(opt),
+                onClick: () => onAnswerOption(activeQId!, opt),
+                [.text(opt)],
+              ),
+          ]),
+        if (!showContinue && iterNum != null)
+          div(classes: 'row', [
+            button(
+              type: .button,
+              onClick: () => onOpenBlueprint(iterNum, BlueprintTab.shopUi),
+              [.text('Inspect Iter $iterNum Shop UI')],
+            ),
+            button(
+              type: .button,
+              onClick: () => onOpenBlueprint(iterNum, BlueprintTab.board),
+              [.text('Inspect Iter $iterNum Full Board')],
+            ),
+            button(
+              type: .button,
+              onClick: () => onOpenBlueprint(iterNum, BlueprintTab.architecture),
+              [.text('FModel + FStore SQL')],
+            ),
+          ]),
+      ],
     );
   }
 
