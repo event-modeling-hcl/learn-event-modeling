@@ -24,18 +24,19 @@ board {
 chapter "one_play_through" {
   description = <<-EOT
     A learner opens Eve's workshop, a side-scrolling game about event
-    modeling. Eve, an elf, teaches with questions. The learner listens to
-    Rosa, the owner of a bicycle repair shop, and to Idris, her mechanic,
-    and finds six facts in their words. Eve first names the three roles of
-    the shop: the shop owner, the mechanic, and the customer. The learner
-    hangs the facts in time order on a paper wall, names the decision and
-    its role before each fact, finds where
-    the phone number comes from, writes the rule that protects Rosa's money,
-    and hangs an open question. Eve then asks again about each topic that
-    was hard, with another business. The chapter ends when the learner sees
-    the result and the event model file of the shop.
-    Seven steps: Listen, Order, Decisions, Information, Rule, Open question,
-    Review.
+    modeling across three iterations of a bicycle repair shop. In Iteration 1,
+    the learner listens to Rosa and Idris, orders six facts, connects screens
+    and actors to commands and read models (never drawing a read model directly
+    to a command), checks information completeness, writes a Given-When-Then
+    rule, adds an automation (send_price_quote) and a translation
+    (translate_payment), hangs an open question, reviews hard topics, and sees
+    the full board, generated shop UI, and FModel + FStore SQL vertical-slice
+    architecture. In Iteration 2, customer feedback drives a bounded fix inside
+    one single slice (price_to_accept). In Iteration 3, the learner deletes an
+    obsolete slice (send_price_quote) while keeping its event history in FStore
+    SQL, and adds decline_price + declined_bikes to resolve the open hotspot.
+    Ten steps: Listen, Order, Decisions, Information, Rule, Automations, Open
+    question, Review, Iter 2, Iter 3.
   EOT
   workflows = [
     workflow.start_workshop,
@@ -311,6 +312,10 @@ lifecycle "session" {
     path = "main"
   }
 
+  state "learning_automations" {
+    path = "main"
+  }
+
   state "asking_about_open_question" {
     path = "main"
   }
@@ -324,6 +329,18 @@ lifecycle "session" {
   }
 
   state "finished" {
+    path = "main"
+  }
+
+  state "iteration_two" {
+    path = "main"
+  }
+
+  state "iteration_three" {
+    path = "main"
+  }
+
+  state "completed" {
     path = "main"
   }
 
@@ -420,6 +437,20 @@ lifecycle "session" {
     command = command.continue_workshop.continue_workshop
     events  = [event.workshop.stage_finished]
     before  = [state.writing_rule]
+    after   = state.learning_automations
+  }
+
+  transition "answer_automation_question" {
+    command = command.answer_question.answer_question
+    events  = [event.workshop.question_answered, event.workshop.answer_missed]
+    before  = [state.learning_automations]
+    after   = state.learning_automations
+  }
+
+  transition "finish_learning_automations" {
+    command = command.continue_workshop.continue_workshop
+    events  = [event.workshop.stage_finished]
+    before  = [state.learning_automations]
     after   = state.asking_about_open_question
   }
 
@@ -458,6 +489,41 @@ lifecycle "session" {
     after   = state.finished
   }
 
+  transition "start_iteration_two" {
+    command = command.continue_workshop.continue_workshop
+    events  = [event.workshop.stage_finished]
+    before  = [state.finished]
+    after   = state.iteration_two
+  }
+
+  transition "answer_iteration_two_question" {
+    command = command.answer_question.answer_question
+    events  = [event.workshop.question_answered, event.workshop.answer_missed]
+    before  = [state.iteration_two]
+    after   = state.iteration_two
+  }
+
+  transition "finish_iteration_two" {
+    command = command.continue_workshop.continue_workshop
+    events  = [event.workshop.stage_finished]
+    before  = [state.iteration_two]
+    after   = state.iteration_three
+  }
+
+  transition "answer_iteration_three_question" {
+    command = command.answer_question.answer_question
+    events  = [event.workshop.question_answered, event.workshop.answer_missed]
+    before  = [state.iteration_three]
+    after   = state.iteration_three
+  }
+
+  transition "finish_iteration_three" {
+    command = command.continue_workshop.continue_workshop
+    events  = [event.workshop.stage_finished]
+    before  = [state.iteration_three]
+    after   = state.completed
+  }
+
   transition "restart" {
     command = command.restart_workshop.restart_workshop
     events  = [event.workshop.workshop_restarted]
@@ -468,10 +534,14 @@ lifecycle "session" {
       state.finding_information,
       state.asking_about_rule,
       state.writing_rule,
+      state.learning_automations,
       state.asking_about_open_question,
       state.writing_open_question,
       state.reviewing,
       state.finished,
+      state.iteration_two,
+      state.iteration_three,
+      state.completed,
     ]
     after = state.restarted
   }
@@ -512,10 +582,10 @@ state_change "start_workshop" {
 }
 
 state_view "workshop_progress" {
-  status = "done"
+  status = "planned"
 
   readmodel "workshop_progress" {
-    question = "In which of the seven steps is the learner, and which steps are done?"
+    question = "In which of the ten steps is the learner, and which steps are done?"
     from     = [event.workshop.workshop_started, event.workshop.stage_finished, event.workshop.open_question_hung]
     to       = [screen.step_bar]
 
@@ -544,13 +614,13 @@ state_view "workshop_progress" {
   }
 
   field_source {
-    description = "The step of the session stage: listening is Listen, ordering is Order, naming_decisions is Decisions, finding_information is Information, asking_about_rule and writing_rule are Rule, asking_about_open_question and writing_open_question are Open question, reviewing and finished are Review. Before the start, the step is Listen."
+    description = "The step of the session stage: listening is Listen, ordering is Order, naming_decisions is Decisions, finding_information is Information, asking_about_rule and writing_rule are Rule, learning_automations is Automations, asking_about_open_question and writing_open_question are Open question, reviewing and finished are Review, iteration_two is Iter 2, iteration_three and completed are Iter 3. Before the start, the step is Listen."
     inputs      = [event.workshop.workshop_started.field.session_id, event.workshop.stage_finished.field.stage, event.workshop.open_question_hung.field.session_id]
     target      = readmodel.workshop_progress.field.current_step
   }
 
   field_source {
-    description = "Each step before the current step, in the order Listen, Order, Decisions, Information, Rule, Open question, Review. When the session is finished, all seven steps are done."
+    description = "Each step before the current step, in the order Listen, Order, Decisions, Information, Rule, Automations, Open question, Review, Iter 2, Iter 3. When finished, the first eight steps are done; when completed, all ten steps are done."
     inputs      = [event.workshop.stage_finished.field.stage, event.workshop.open_question_hung.field.session_id]
     target      = readmodel.workshop_progress.field.done_steps
   }
@@ -598,7 +668,7 @@ state_view "workshop_progress" {
     }
 
     then {
-      examples  = [{ current_step = "Review", done_steps = ["Listen", "Order", "Decisions", "Information", "Rule", "Open question"] }]
+      examples  = [{ current_step = "Review", done_steps = ["Listen", "Order", "Decisions", "Information", "Rule", "Automations", "Open question"] }]
       readmodel = readmodel.workshop_progress
     }
   }
@@ -800,21 +870,14 @@ state_change "select_phrase" {
 
 state_change "continue_workshop" {
   description = <<-EOT
-    Trigger: Eve offers the button that ends a stage. Precondition, by
-    stage: listening ends with “Hang them on the wall” when all six facts
-    are found, and the learner walks to the first place on the wall;
-    ordering ends when all six notes hang (Eve: “Look at the light.”);
-    naming_decisions ends when both decision questions are answered, and
-    Eve writes the other four blue notes; finding_information ends when the
-    phone number question is answered; asking_about_rule ends when Idris's
-    question is answered, and the rule editor opens; writing_rule ends when
-    the rule is written, and the learner walks to the dark path after Price
-    proposed; asking_about_open_question ends when Rosa's answer is heard,
-    and the pink note editor opens; reviewing ends when every review
-    question is answered, and the result shows.
+    Trigger: Eve offers the button that ends a stage. Advances listening ->
+    ordering -> naming_decisions -> finding_information -> asking_about_rule ->
+    writing_rule -> learning_automations -> asking_about_open_question ->
+    writing_open_question, and reviewing -> finished -> iteration_two ->
+    iteration_three -> completed.
     A Continue that only closes Eve's reply inside a stage records nothing.
   EOT
-  status      = "done"
+  status      = "planned"
 
   screen "eve_continue" {
     actor = actor.learner
@@ -1069,7 +1132,7 @@ state_change "hang_fact_note" {
 }
 
 state_view "wall" {
-  status = "done"
+  status = "planned"
 
   readmodel "wall" {
     question = "What does the paper wall show now?"
@@ -1088,10 +1151,18 @@ state_view "wall" {
     field "open_question_note" {
       type = "Boolean"
     }
+
+    field "automation_note" {
+      type = "Boolean"
+    }
+
+    field "translation_note" {
+      type = "Boolean"
+    }
   }
 
   screen "paper_wall" {
-    description = "Six places in time order, from the first moment to the last. Each place shows its fact when the note hangs there, and the decision before the fact with the role that makes it. The names of the lists between the places. The rule after place 3. The open question after place 2."
+    description = "Six places in time order. Read models connect up to screens with attached actor stickies, and commands start down from screens with attached actor stickies (never directly from a read model to a command). Also shows the rule after place 3, the send_price_quote automation after place 2, the translate_payment translation after place 5, and the open question after place 2."
     actor       = actor.learner
 
     field "places" {
@@ -1104,6 +1175,14 @@ state_view "wall" {
     }
 
     field "open_question_note" {
+      type = "Boolean"
+    }
+
+    field "automation_note" {
+      type = "Boolean"
+    }
+
+    field "translation_note" {
       type = "Boolean"
     }
   }
@@ -1135,6 +1214,18 @@ state_view "wall" {
     description = "True when the open question hangs. The pink note on the wall always reads “Customer says no?”, whatever the learner wrote."
     inputs      = [event.workshop.open_question_hung.field.session_id]
     target      = readmodel.wall.field.open_question_note
+  }
+
+  field_source {
+    description = "True when automation_for_quote is answered. Shows quotes_to_send -> quote_sender gear -> send_price_quote -> Quote sent."
+    inputs      = [event.workshop.question_answered.field.question_id]
+    target      = readmodel.wall.field.automation_note
+  }
+
+  field_source {
+    description = "True when translation_for_payment is answered. Shows external payment_captured -> payment_translator gear -> record_payment -> Repair paid."
+    inputs      = [event.workshop.question_answered.field.question_id]
+    target      = readmodel.wall.field.translation_note
   }
 
   scenario "the_first_note_lights_its_place" {
@@ -1226,7 +1317,7 @@ state_view "wall" {
 }
 
 state_view "current_question" {
-  status = "done"
+  status = "planned"
 
   readmodel "current_question" {
     question = "Which question does the learner answer now, and which of its options are already struck?"
@@ -1274,16 +1365,14 @@ state_view "current_question" {
       The first unanswered question of the stage. naming_decisions:
       decision_for_bike_received, then decision_for_price_proposed.
       finding_information: source_of_phone_number. asking_about_rule:
-      question_for_disagreement. asking_about_open_question:
-      customer_declines_price. reviewing: when the open question hangs,
-      Eve takes the topics of the mistakes before it, in the order of the
-      first mistake of each topic, at most four: fact gives review_fact,
-      order gives review_order, command gives review_command, information
-      gives review_information, rule gives review_rule, open_question gives
-      review_open_question. A struck phrase is a mistake about fact, a
-      misplaced note about order, a rejected rule attempt about rule, and a
-      missed answer about its topic. Without a mistake, Eve asks
-      review_information only. Other stages have no question.
+      question_for_disagreement. learning_automations: automation_for_quote,
+      then translation_for_payment. asking_about_open_question:
+      customer_declines_price. reviewing: up to four mistake topics from fact,
+      order, command, information, rule, automation, translation, open_question
+      (or review_information if none). iteration_two:
+      iter2_information_completeness, then iter2_bounded_slice.
+      iteration_three: iter3_delete_slice, then iter3_add_decline. Other stages
+      have no question.
     EOT
     inputs      = [event.workshop.stage_finished.field.stage, event.workshop.question_answered.field.question_id, event.workshop.open_question_hung.field.session_id, event.workshop.phrase_struck.field.session_id, event.workshop.fact_note_misplaced.field.session_id, event.workshop.answer_missed.field.topic, event.workshop.rule_attempt_rejected.field.session_id]
     target      = readmodel.current_question.field.question_id
@@ -1432,7 +1521,7 @@ state_change "answer_question" {
     the wall?” The most probable answer / A pink note with the question,
     correct / Nothing.
   EOT
-  status      = "done"
+  status      = "planned"
 
   screen "question_card" {
     actor  = actor.learner
@@ -1452,7 +1541,7 @@ state_change "answer_question" {
   }
 
   field_source {
-    description = "decision_for_bike_received and decision_for_price_proposed: command. source_of_phone_number: information. question_for_disagreement: rule. customer_declines_price: open_question. Each review question: review."
+    description = "decision_for_bike_received and decision_for_price_proposed: command. source_of_phone_number: information. question_for_disagreement: rule. automation_for_quote: automation. translation_for_payment: translation. customer_declines_price: open_question. iter2_* and iter3_* and review_*: review."
     inputs      = [command.answer_question.field.question_id]
     target      = event.workshop.answer_missed.field.topic
   }
@@ -1518,7 +1607,7 @@ state_change "answer_question" {
     case = "alternative_path"
 
     given {
-      examples = [{ session_id = "session-1", stage = "writing_rule" }]
+      examples = [{ session_id = "session-1", stage = "learning_automations" }]
       event    = event.workshop.stage_finished
     }
 
@@ -1817,7 +1906,7 @@ state_view "workshop_result" {
 
 state_change "restart_workshop" {
   description = "Trigger: the learner selects Restart at any time, or “Play again” on the result. Precondition: a session runs. The session ends, and Eve says welcome again. A new session starts when the learner is ready."
-  status      = "done"
+  status      = "planned"
 
   screen "restart_button" {
     actor = actor.learner
