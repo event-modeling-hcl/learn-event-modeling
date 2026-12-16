@@ -417,7 +417,7 @@ class WorkshopPanel extends StatelessComponent {
       words,
       [
         if (showContinue)
-          div(classes: 'row', [
+          div(key: ValueKey('continue-$stage-${activeQId ?? 'done'}'), classes: 'row', [
             button(type: .button, classes: 'go', onClick: onContinue, [.text(continueLabel)]),
             if (iterNum != null)
               button(
@@ -427,7 +427,7 @@ class WorkshopPanel extends StatelessComponent {
               ),
           ])
         else
-          div(classes: 'row', [
+          div(key: ValueKey('options-$activeQId'), classes: 'row', [
             for (final opt in spec.options)
               button(
                 type: .button,
@@ -437,7 +437,7 @@ class WorkshopPanel extends StatelessComponent {
               ),
           ]),
         if (!showContinue && iterNum != null)
-          div(classes: 'row', [
+          div(key: ValueKey('iter-shortcuts-$iterNum'), classes: 'row', [
             button(
               type: .button,
               onClick: () => onOpenBlueprint(iterNum, BlueprintTab.shopUi),

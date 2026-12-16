@@ -75,11 +75,11 @@ String _sliceCol(
   double w = 90,
 }) {
   final cx = x + w / 2;
-  return '${_screen(x, 60, scr, actor, op: scrOp ?? op, stroke: stroke)}'
-      '${_arr('M$cx 104V140', op: op)}'
+  return '${_screen(x, 66, scr, actor, op: scrOp ?? op, stroke: stroke)}'
+      '${_arr('M$cx 110V140', op: op)}'
       '${_box(x, 144, w, 50, '#79b6ff', c1, l2: c2, tag: cmdTag, op: op)}'
-      '${_arr('M$cx 194V234', op: op)}'
-      '${_box(x, 238, w, 44, '#ffa63d', e1, l2: e2, op: evOp ?? op)}';
+      '${_arr('M$cx 194V232', op: op)}'
+      '${_box(x, 236, w, 44, '#ffa63d', e1, l2: e2, op: evOp ?? op)}';
 }
 
 /// Builds the complete Event Modeling board SVG for Iteration 1, 2, or 3.
@@ -100,27 +100,27 @@ String buildFullBoardSvg({required int iteration}) {
       '<defs><marker id="fb-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">'
       '<path d="M0 1L9 5L0 9z" fill="#2c2438"/></marker></defs>'
       '<rect width="1240" height="442" rx="12" fill="#fcfaf5" stroke="#2c2438" stroke-width="2"/>'
-      '<rect x="10" y="38" width="1220" height="72" rx="6" fill="#f3f6fb"/>'
-      '<rect x="10" y="116" width="1220" height="92" rx="6" fill="#f9f7f2"/>'
-      '<rect x="10" y="214" width="1220" height="78" rx="6" fill="#fff4e6"/>'
-      '<rect x="10" y="298" width="1220" height="62" rx="6" fill="#eef9f7"/>'
-      '<text x="20" y="24" font-size="13" font-weight="700" fill="#2c2438">$title</text>'
-      '<text x="18" y="54" font-size="10" font-weight="700" fill="#51607a">SCREENS, ACTORS &amp; GEARS</text>'
+      '<rect x="10" y="34" width="1220" height="80" rx="6" fill="#f3f6fb"/>'
+      '<rect x="10" y="118" width="1220" height="90" rx="6" fill="#f9f7f2"/>'
+      '<rect x="10" y="212" width="1220" height="84" rx="6" fill="#fff4e6"/>'
+      '<rect x="10" y="302" width="1220" height="60" rx="6" fill="#eef9f7"/>'
+      '<text x="20" y="23" font-size="13" font-weight="700" fill="#2c2438">$title</text>'
+      '<text x="1218" y="47" text-anchor="end" font-size="10" font-weight="700" fill="#51607a">SCREENS, ACTORS &amp; GEARS</text>'
       '<text x="18" y="132" font-size="10" font-weight="700" fill="#51607a">COMMANDS (BLUE) &amp; READ MODELS (GREEN)</text>'
-      '<text x="18" y="230" font-size="10" font-weight="700" fill="#b45309">INTERNAL EVENTS — repair_shop (FStore SQL)</text>'
-      '<text x="18" y="314" font-size="10" font-weight="700" fill="#0f766e">EXTERNAL SYSTEM — payment_gateway (Card Terminal)</text>',
+      '<text x="18" y="227" font-size="10" font-weight="700" fill="#b45309">INTERNAL EVENTS — repair_shop (FStore SQL)</text>'
+      '<text x="18" y="317" font-size="10" font-weight="700" fill="#0f766e">EXTERNAL SYSTEM — payment_gateway (Card Terminal)</text>',
     );
 
   if (isV2) {
     buf.write(
-      '<rect x="444" y="42" width="142" height="170" rx="8" fill="#dcfce7" fill-opacity=".65" stroke="#15803d" stroke-width="2.6"/>'
-      '<text x="515" y="206" text-anchor="middle" font-size="10" font-weight="700" fill="#15803d">ONLY SLICE REBUILT</text>',
+      '<rect x="444" y="38" width="142" height="166" rx="8" fill="#dcfce7" fill-opacity=".65" stroke="#15803d" stroke-width="2.6"/>'
+      '<text x="515" y="51" text-anchor="middle" font-size="9.5" font-weight="700" fill="#15803d">ONLY SLICE REBUILT</text>',
     );
   }
   if (isV3) {
     buf.write(
-      '<rect x="650" y="42" width="166" height="246" rx="8" fill="#fce7f3" fill-opacity=".6" stroke="#be185d" stroke-width="2.2"/>'
-      '<text x="733" y="54" text-anchor="middle" font-size="9.5" font-weight="700" fill="#be185d">NEW IN ITER 3</text>',
+      '<rect x="648" y="36" width="168" height="252" rx="8" fill="#fce7f3" fill-opacity=".6" stroke="#be185d" stroke-width="2.2"/>'
+      '<text x="732" y="48" text-anchor="middle" font-size="9.5" font-weight="700" fill="#be185d">NEW IN ITER 3</text>',
     );
   }
 
@@ -134,15 +134,15 @@ String buildFullBoardSvg({required int iteration}) {
     ..write(_sliceCol(232, 'Price form', 'Idris', 'Propose', 'price', 'Price', 'proposed', op: dim, evOp: evOp))
     ..write(_arr('M322 254Q360 254 360 198', op: qOp, dashed: isV3))
     ..write(_box(330, 144, 62, 50, '#7fdd92', 'Quotes', l2: 'todo', op: qOp, dashed: isV3))
-    ..write(_arr('M361 144V106', op: qOp, dashed: isV3))
-    ..write(_gear(342, 60, 'Quote bot', '#d8b4fe', op: qOp, deleted: isV3))
-    ..write(_arr('M414 102V140', op: qOp, dashed: isV3))
+    ..write(_arr('M361 144V112', op: qOp, dashed: isV3))
+    ..write(_gear(342, 66, 'Quote bot', '#d8b4fe', op: qOp, deleted: isV3))
+    ..write(_arr('M414 108V140', op: qOp, dashed: isV3))
     ..write(_box(396, 144, 52, 50, '#79b6ff', 'Send', l2: 'quote', op: qOp, dashed: isV3))
-    ..write(_arr('M422 194V234', op: qOp, dashed: isV3))
+    ..write(_arr('M422 194V232', op: qOp, dashed: isV3))
     ..write(
-      _box(396, 238, 66, 44, '#ffa63d', 'Quote', l2: 'sent', tag: isV3 ? 'history kept' : null, op: isV3 ? 1.0 : dim),
+      _box(396, 236, 66, 44, '#ffa63d', 'Quote', l2: 'sent', tag: isV3 ? 'history kept' : null, op: isV3 ? 1.0 : dim),
     )
-    ..write(_arr('M322 268Q494 268 494 198', color: v2Stroke))
+    ..write(_arr('M292 280V290H498V198', color: v2Stroke))
     ..write(
       _box(
         454,
@@ -157,7 +157,7 @@ String buildFullBoardSvg({required int iteration}) {
         sw: isV2 ? 2.4 : 1.6,
       ),
     )
-    ..write(_arr('M498 144Q498 82 544 82', color: v2Stroke))
+    ..write(_arr('M498 144Q498 88 544 88', color: v2Stroke))
     ..write(
       _sliceCol(
         554,
@@ -175,25 +175,25 @@ String buildFullBoardSvg({required int iteration}) {
 
   if (isV2) {
     buf.write(
-      '<path d="M130 274Q310 296 474 198" fill="none" stroke="#15803d" stroke-width="2.4" stroke-dasharray="5 3" marker-end="url(#fb-arr)"/>'
-      '<text x="308" y="294" text-anchor="middle" font-size="9.5" font-weight="700" fill="#15803d">reads bike_received.problem from FStore SQL</text>',
+      '<path d="M85 280V294H482V198" fill="none" stroke="#15803d" stroke-width="2.2" stroke-dasharray="5 3" marker-end="url(#fb-arr)"/>'
+      '<text x="278" y="305" text-anchor="middle" font-size="9.5" font-weight="700" fill="#15803d">reads bike_received.problem from FStore SQL</text>',
     );
   }
   if (isV3) {
     buf
-      ..write(_screen(660, 60, 'Decline UI', 'Customer', stroke: '#be185d'))
-      ..write(_arr('M705 104V140', color: '#be185d'))
+      ..write(_screen(660, 66, 'Decline UI', 'Customer', stroke: '#be185d'))
+      ..write(_arr('M705 110V140', color: '#be185d'))
       ..write(_box(660, 144, 72, 50, '#79b6ff', 'Decline', l2: 'price', stroke: '#be185d', sw: 2))
-      ..write(_arr('M696 194V234', color: '#be185d'))
-      ..write(_box(660, 238, 74, 44, '#ffa63d', 'Price', l2: 'declined', stroke: '#be185d', sw: 2))
+      ..write(_arr('M696 194V232', color: '#be185d'))
+      ..write(_box(660, 236, 74, 44, '#ffa63d', 'Price', l2: 'declined', stroke: '#be185d', sw: 2))
       ..write(_arr('M734 256Q774 256 774 198', color: '#be185d'))
       ..write(_box(740, 144, 70, 50, '#7fdd92', 'Declined', l2: 'bikes', tag: 'new view', stroke: '#be185d', sw: 2));
   } else {
     buf
-      ..write(_box(666, 238, 92, 44, '#ff7fab', 'Customer', l2: 'says no?', tag: 'hotspot', op: dim))
+      ..write(_box(666, 236, 92, 44, '#ff7fab', 'Customer', l2: 'says no?', tag: 'hotspot', op: dim))
       ..write(_box(666, 144, 92, 50, '#7fdd92', 'Repairs', l2: 'to start', tag: 'read model', op: dim))
-      ..write(_arr('M644 256Q712 256 712 198', op: dim))
-      ..write(_arr('M712 144Q712 82 818 82', op: dim));
+      ..write(_arr('M644 244Q655 204 664 176', op: dim))
+      ..write(_arr('M712 144Q712 88 818 88', op: dim));
   }
 
   buf
@@ -212,15 +212,15 @@ String buildFullBoardSvg({required int iteration}) {
     )
     ..write(_arr('M916 256Q958 256 958 198', op: dim))
     ..write(_box(922, 144, 74, 50, '#7fdd92', 'Bikes to', l2: 'return', tag: 'read model', op: dim))
-    ..write(_arr('M959 144Q959 82 1002 82', op: dim))
+    ..write(_arr('M959 144Q959 88 1002 88', op: dim))
     ..write(_sliceCol(1010, 'Return desk', 'Rosa', 'Return', 'bike', 'Bike', 'returned', op: dim, w: 88))
-    ..write(_box(1020, 310, 102, 42, '#ffbe76', 'Payment', l2: 'captured', tag: 'external', dashed: true, op: dim))
-    ..write(_arr('M1122 330H1142V102', op: dim))
-    ..write(_gear(1134, 60, 'Translator', '#99f6e4', op: dim))
-    ..write(_arr('M1179 102V140', op: dim))
+    ..write(_box(1020, 312, 102, 42, '#ffbe76', 'Payment', l2: 'captured', tag: 'external', dashed: true, op: dim))
+    ..write(_arr('M1122 332H1142V108', op: dim))
+    ..write(_gear(1134, 66, 'Translator', '#99f6e4', op: dim))
+    ..write(_arr('M1179 108V140', op: dim))
     ..write(_box(1134, 144, 90, 50, '#79b6ff', 'Record', l2: 'payment', op: dim))
-    ..write(_arr('M1179 194V234', op: dim))
-    ..write(_box(1134, 238, 90, 44, '#ffa63d', 'Repair', l2: 'paid', op: dim));
+    ..write(_arr('M1179 194V232', op: dim))
+    ..write(_box(1134, 236, 90, 44, '#ffa63d', 'Repair', l2: 'paid', op: dim));
 
   final checkText = switch (iteration) {
     2 =>

@@ -86,11 +86,12 @@ header :focus-visible { outline-color: #fff; }
 .why { margin-top: 8px !important; font: 700 19px/1.35 var(--serif); color: #a01350; max-width: 60ch; }
 .yes { color: var(--teal); }
 .row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; align-items: stretch; }
-.row > button, .pick button { min-height: 48px; padding: 8px 18px; border: 2px solid var(--ink); border-radius: 8px; background: none; text-align: left; line-height: 1.25; transition: background .2s, transform .2s var(--out); }
+.row > button, .pick button { min-height: 48px; padding: 8px 18px; border: 2px solid var(--ink); border-radius: 8px; background: transparent; color: var(--ink); text-align: left; line-height: 1.25; transition: background .2s, transform .2s var(--out); }
 .row > button:hover, .pick button:hover { background: var(--tint); }
 .row > button.go { background: var(--ink); color: var(--paper); font-weight: 700; }
-.row > button.go:hover { background: var(--deep-hover); }
-.row > button:disabled { border-color: var(--line); color: var(--ink2); text-decoration: line-through; background: none; cursor: default; }
+.row > button.go:hover { background: var(--deep-hover); color: var(--paper); }
+.row > button:disabled { border-color: var(--line); color: var(--ink2); text-decoration: line-through; background: transparent; cursor: default; }
+.row > button.go:disabled { border-color: var(--line); background: #d5d8e2; color: var(--ink2); text-decoration: none; cursor: default; }
 .ph { border: 0; background: linear-gradient(transparent 80%, #9fb7da 80%); padding: 2px 1px; min-height: 36px; border-radius: 0; font: inherit; cursor: pointer; }
 .ph:hover { background: var(--tint); }
 .ph.got { background: var(--ev); padding: 2px 8px; border-radius: 3px; }
@@ -119,7 +120,7 @@ summary { min-height: 44px; align-content: center; cursor: pointer; font-weight:
   main.with-drawer .stage-wrap, main.with-drawer #panel { margin-right: min(390px, 38vw); }
 }
 
-.help-hint { position: absolute; top: 12px; left: 16px; z-index: 6; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 14px 4px 8px; border: 2px solid #eef3fbaa; border-radius: 999px; background: #263044dd; color: var(--on-deep); font: 700 15px/1 var(--sans); box-shadow: 0 4px 14px #10162466; transition: background .2s, transform .2s var(--out); }
+.help-hint { position: absolute; bottom: 12px; left: 16px; z-index: 6; display: inline-flex; align-items: center; gap: 8px; min-height: 40px; padding: 4px 14px 4px 8px; border: 2px solid #eef3fbaa; border-radius: 999px; background: #263044dd; color: var(--on-deep); font: 700 15px/1 var(--sans); box-shadow: 0 4px 14px #10162466; transition: background .2s, transform .2s var(--out); }
 .help-hint:hover { background: var(--deep); border-color: #fff; transform: translateY(-1px); }
 .help-badge { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--ev); color: var(--ink); font: 800 16px/1 var(--sans); }
 

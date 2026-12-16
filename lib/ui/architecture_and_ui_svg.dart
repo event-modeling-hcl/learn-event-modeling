@@ -75,7 +75,7 @@ String buildShopUiMockupSvg({required int iteration}) {
         '<rect x="672" y="44" width="282" height="236" rx="12" fill="#1e293b" stroke="#2c2438" stroke-width="2"/>'
         '<text x="690" y="72" font-size="11.5" font-weight="700" fill="#f87171">OBSOLETE SLICE DELETED</text>'
         '<rect x="688" y="84" width="250" height="32" rx="6" fill="#0f172a"/>'
-        '<text x="700" y="104" font-size="11" font-family="monospace" fill="#fca5a5">\$ rm -rf lib/slices/send_price_quote/</text>'
+        '<text x="698" y="104" font-size="9.6" font-family="monospace" fill="#fca5a5">\$ rm -rf lib/slices/send_price_quote/</text>'
         '<text x="690" y="142" font-size="11" font-weight="700" fill="#ffa63d">FStore SQL Event History:</text>'
         '<rect x="688" y="152" width="250" height="58" rx="6" fill="#431407" stroke="#ffa63d" stroke-width="1.3"/>'
         '<text x="700" y="172" font-size="10.5" font-family="monospace" fill="#fed7aa">#03 QuoteSent (2026-04-01) KEPT</text>'
@@ -199,14 +199,17 @@ String buildArchitectureSvg({required int iteration}) {
       '<text x="884" y="154" text-anchor="middle" font-size="9.5" fill="#1e293b">webhook + dedup</text>'
       '<text x="884" y="176" text-anchor="middle" font-size="9.5" fill="#1e293b">→ local Command</text>'
       '<text x="884" y="198" text-anchor="middle" font-size="9" font-weight="700" fill="#115e59">translate_payment/</text>'
-      // Vertical arrows ONLY to/from FStore SQL
-      '<path d="M476 216V250M612 254V220M748 216V250M884 216V250" stroke="#c2410c" stroke-width="2.2" marker-end="url(#ar-arr)"/>'
+      // Vertical arrows ONLY to/from FStore SQL (separate paths so every arrow renders its head)
+      '<path d="M476 216V250" stroke="#c2410c" stroke-width="2.2" marker-end="url(#ar-arr)"/>'
+      '<path d="M612 254V220" stroke="#15803d" stroke-width="2.2" marker-end="url(#ar-arr)"/>'
+      '<path d="M748 216V250" stroke="#7e22ce" stroke-width="2.2" marker-end="url(#ar-arr)"/>'
+      '<path d="M884 216V250" stroke="#0f766e" stroke-width="2.2" marker-end="url(#ar-arr)"/>'
       // FStore SQL orange append-only event store bar
       '<rect x="20" y="256" width="940" height="46" rx="10" fill="#ffa63d" stroke="#2c2438" stroke-width="2"/>'
-      '<text x="490" y="277" text-anchor="middle" font-size="12.5" font-weight="700" fill="#2c2438">'
+      '<text x="490" y="276" text-anchor="middle" font-size="12.5" font-weight="700" fill="#2c2438">'
       '4. FStore SQL — Append-Only Event Store (Domain Events are the ONLY Interface Between Slices)</text>'
-      '<text x="490" y="294" text-anchor="middle" font-size="10.5" font-family="monospace" fill="#431407">'
-      '[ BikeReceived ] → [ PriceProposed ] → [ QuoteSent ] → [ PriceAccepted ] → [ RepairStarted ] → [ RepairFinished ] → [ RepairPaid ] → [ BikeReturned ]</text>'
+      '<text x="490" y="293" text-anchor="middle" font-size="9.2" font-family="monospace" fill="#431407">'
+      '[BikeReceived] → [PriceProposed] → [QuoteSent] → [PriceAccepted] → [RepairStarted] → [RepairFinished] → [RepairPaid] → [BikeReturned]</text>'
       // Bottom architecture takeaway banner
       '<rect x="20" y="312" width="940" height="32" rx="8" fill="#1e293b"/>'
       '<text x="490" y="332" text-anchor="middle" font-size="11" font-weight="700" fill="#7fdd92">$callout</text>'
