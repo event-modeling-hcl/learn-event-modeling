@@ -9,6 +9,23 @@ Each release is a `vX.Y.Z` git tag that matches the `version` in
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-17
+
+### Added
+
+- Touch screen controls for tablets and smartphones: on-screen `◀` and `▶`
+  walk buttons (tap to step, hold to walk) and horizontal swipe gestures on
+  the workshop floor.
+- Responsive layout for tablets and smartphones: `100dvh` sizing, safe-area
+  insets, a compact two-row header on narrow screens, full-width dialogue
+  buttons, a full-height mobile Events drawer, and horizontal swipe scrolling
+  with a swipe hint in Blueprint Studio.
+
+### Changed
+
+- The How to play guide and the walking hint mention touch `◀` `▶` buttons
+  and swipe gestures.
+
 ## [0.2.0] - 2026-12-17
 
 ### Added
@@ -84,6 +101,7 @@ Each release is a `vX.Y.Z` git tag that matches the `version` in
   each push and pull request, and deploys GitHub Pages from each `vX.Y.Z`
   tag with a GitHub Release.
 
-[Unreleased]: https://github.com/event-modeling-hcl/learn-event-modeling/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/event-modeling-hcl/learn-event-modeling/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/event-modeling-hcl/learn-event-modeling/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/event-modeling-hcl/learn-event-modeling/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/event-modeling-hcl/learn-event-modeling/releases/tag/v0.1.0
