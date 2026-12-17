@@ -151,10 +151,18 @@ String _gearStickySvg(
   String subtitle,
   String fill, {
   bool settled = false,
+  bool removed = false,
 }) {
   final cls = settled ? 'note settled' : 'note';
+  final op = removed ? ' opacity="0.4"' : '';
+  final dash = removed ? ' stroke-dasharray="6 4"' : '';
+  final strike = removed
+      ? '<path d="M-52-24L52 24M52-24L-52 24" stroke="#d63031" stroke-width="3.2"/>'
+            '<rect x="-42" y="-44" width="84" height="17" rx="8" fill="#d63031"/>'
+            '<text x="0" y="-32" font-size="10" fill="#fff">REMOVED</text>'
+      : '';
   return '<g transform="translate($x $y)" class="gear-sticky"><g class="$cls">'
-      '<rect x="-56" y="-28" width="112" height="56" rx="10" fill="$fill" stroke="#2c2438" stroke-width="1.8"/>'
+      '<g$op><rect x="-56" y="-28" width="112" height="56" rx="10" fill="$fill" stroke="#2c2438" stroke-width="1.8"$dash/>'
       '<g transform="translate(-36 0)" fill="none" stroke="#2c2438" stroke-width="1.8">'
       '<circle r="9" fill="#fffdf9"/>'
       '<circle r="3.2" fill="#2c2438"/>'
@@ -162,7 +170,7 @@ String _gearStickySvg(
       '</g>'
       '<text x="14" y="-6" font-size="10" style="font-weight:600">${_escapeXml(subtitle)}</text>'
       '<text x="14" y="12" font-size="13" style="font-weight:700">${_escapeXml(title)}</text>'
-      '</g></g>';
+      '</g>$strike</g></g>';
 }
 
 String buildBackgroundSvg() {
@@ -217,6 +225,9 @@ String buildWallSvg({
   required bool openQuestionNote,
   bool automationNote = false,
   bool translationNote = false,
+  bool priceProblemAdded = false,
+  bool quoteAutomationRemoved = false,
+  bool declineSlicesAdded = false,
   required bool orderingStage,
   required bool hasSelectedNoteInHand,
   required Set<String> settledNotes,
@@ -318,53 +329,39 @@ String buildWallSvg({
   }
   if (automationNote) {
     final ax = placeX(1) + 200; // 1160
+    final rmOp = quoteAutomationRemoved ? ' opacity="0.38"' : '';
+    final rmDash = quoteAutomationRemoved;
     buf
       // Price proposed -> Quotes to send (todo list) -> Quote sender (gear) -> Send quote -> Quote sent
       ..write(
-        '<path d="M${placeX(1) + 60} 312Q${ax - 68} 290 ${ax - 68} 248m-5 7l5-8 5 8" fill="none" stroke="#2c2438" stroke-width="2.4"/>',
+        '<g$rmOp>'
+        '<path d="M${placeX(1) + 60} 312Q${ax - 68} 290 ${ax - 68} 248m-5 7l5-8 5 8" fill="none" stroke="#2c2438" stroke-width="2.4"${rmDash ? ' stroke-dasharray="5 4"' : ''}/>'
+        '<path d="M${ax - 68} 166Q${ax - 68} 102 ${ax - 58} 102m-7-5l8 5-8 5" fill="none" stroke="#2c2438" stroke-width="2.4"${rmDash ? ' stroke-dasharray="5 4"' : ''}/>'
+        '<path d="M${ax + 56} 102Q${ax + 68} 102 ${ax + 68} 164m-5-7l5 8 5-8" fill="none" stroke="#2c2438" stroke-width="2.4"${rmDash ? ' stroke-dasharray="5 4"' : ''}/>'
+        '<path d="M${ax + 68} 246v36m-5-7l5 8 5-8" fill="none" stroke="#2c2438" stroke-width="2.4"${rmDash ? ' stroke-dasharray="5 4"' : ''}/>'
+        '${_noteSvg(ax - 68, rowCommandY, 'Quotes to send', '#7fdd92', top: 'todo list', halfW: 46, halfH: 38, dashed: rmDash, settled: settledNotes.contains('auto'))}'
+        '${_noteSvg(ax + 68, rowCommandY, 'Send quote', '#79b6ff', top: 'auto cmd', halfW: 46, halfH: 38, dashed: rmDash, settled: settledNotes.contains('auto'))}'
+        '</g>',
       )
       ..write(
-        '<path d="M${ax - 68} 166Q${ax - 68} 102 ${ax - 58} 102m-7-5l8 5-8 5" fill="none" stroke="#2c2438" stroke-width="2.4"/>',
-      )
-      ..write(
-        '<path d="M${ax + 56} 102Q${ax + 68} 102 ${ax + 68} 164m-5-7l5 8 5-8" fill="none" stroke="#2c2438" stroke-width="2.4"/>',
-      )
-      ..write(
-        '<path d="M${ax + 68} 246v36m-5-7l5 8 5-8" fill="none" stroke="#2c2438" stroke-width="2.4"/>',
-      )
-      ..write(
-        _gearStickySvg(ax, rowScreenY, 'Quote sender', 'automation', '#d8b4fe', settled: settledNotes.contains('auto')),
-      )
-      ..write(
-        _noteSvg(
-          ax - 68,
-          rowCommandY,
-          'Quotes to send',
-          '#7fdd92',
-          top: 'todo list',
-          halfW: 46,
-          halfH: 38,
+        _gearStickySvg(
+          ax,
+          rowScreenY,
+          'Quote sender',
+          'automation',
+          '#d8b4fe',
           settled: settledNotes.contains('auto'),
+          removed: quoteAutomationRemoved,
         ),
       )
-      ..write(
-        _noteSvg(
-          ax + 68,
-          rowCommandY,
-          'Send quote',
-          '#79b6ff',
-          top: 'auto cmd',
-          halfW: 46,
-          halfH: 38,
-          settled: settledNotes.contains('auto'),
-        ),
-      )
+      // Historical Quote sent event stays solid orange even after slice deletion!
       ..write(
         _noteSvg(
           ax + 68,
           rowEventY,
           'Quote sent',
           '#ffa63d',
+          top: quoteAutomationRemoved ? 'history kept' : null,
           halfW: 46,
           halfH: 38,
           settled: settledNotes.contains('auto'),
@@ -373,32 +370,86 @@ String buildWallSvg({
   }
   if (openQuestionNote) {
     final px = automationNote ? placeX(1) + 132 : placeX(1) + 200;
+    final op = declineSlicesAdded ? ' opacity="0.35"' : '';
     buf.write(
-      _noteSvg(
-        px,
-        rowEventY,
-        'Customer says no?',
-        '#ff7fab',
-        top: 'open',
-        halfW: automationNote ? 48 : 58,
-        halfH: 38,
-        settled: settledNotes.contains('pink'),
-      ),
+      '<g$op>${_noteSvg(px, rowEventY, 'Customer says no?', '#ff7fab', top: declineSlicesAdded ? 'resolved' : 'open', halfW: automationNote ? 48 : 58, halfH: 38, dashed: declineSlicesAdded, settled: settledNotes.contains('pink'))}</g>',
     );
+  }
+  if (priceProblemAdded) {
+    final cx = placeX(2); // 1360 (Price card)
+    buf
+      ..write(
+        '<rect x="${cx - 94}" y="54" width="166" height="82" rx="10" fill="#dcfce7" fill-opacity=".42" stroke="#15803d" stroke-width="2.6"/>'
+        '<rect x="${cx - 72}" y="46" width="144" height="17" rx="8" fill="#15803d"/>'
+        '<text x="$cx" y="58" font-size="10" fill="#fff">ITER 2 · +problem</text>',
+      )
+      ..write(
+        '<path d="M${placeX(0)} 364v12H${cx - 56}V136m-5 8l5-9 5 9" fill="none" stroke="#15803d" stroke-width="2.4" stroke-dasharray="6 4"/>'
+        '<text x="${(placeX(0) + cx) / 2}" y="387" font-size="11" fill="#15803d">Event Store: Bike received.problem → Price card (only 1 slice updated)</text>',
+      );
+  }
+  if (declineSlicesAdded) {
+    const dx = 1898.0;
+    const vx = 2028.0;
+    buf
+      ..write(
+        '<rect x="1826" y="54" width="266" height="322" rx="10" fill="#fce7f3" fill-opacity=".45" stroke="#be185d" stroke-width="2.4"/>'
+        '<rect x="1888" y="46" width="142" height="17" rx="8" fill="#be185d"/>'
+        '<text x="1959" y="58" font-size="10" fill="#fff">ITER 3 · +2 NEW SLICES</text>',
+      )
+      ..write('<path d="M$dx 125v38m-5-7l5 8 5-8" fill="none" stroke="#be185d" stroke-width="2.4"/>')
+      ..write('<path d="M$dx 244v38m-5-7l5 8 5-8" fill="none" stroke="#be185d" stroke-width="2.4"/>')
+      ..write(
+        '<path d="M${dx + 46} 316Q$vx 296 $vx 246m-5 7l5-8 5 8" fill="none" stroke="#be185d" stroke-width="2.4"/>',
+      )
+      ..write(
+        _screenWithActorSvg(dx + 12, rowScreenY, 'Decline card', 'Customer', settled: settledNotes.contains('dec')),
+      )
+      ..write(
+        _noteSvg(
+          dx,
+          rowCommandY,
+          'Decline price',
+          '#79b6ff',
+          top: '+new cmd',
+          halfW: 46,
+          halfH: 38,
+          settled: settledNotes.contains('dec'),
+        ),
+      )
+      ..write(
+        _noteSvg(
+          dx,
+          rowEventY,
+          'Price declined',
+          '#ffa63d',
+          top: '+new event',
+          halfW: 46,
+          halfH: 38,
+          settled: settledNotes.contains('dec'),
+        ),
+      )
+      ..write(
+        _noteSvg(
+          vx,
+          rowCommandY,
+          'Declined bikes',
+          '#7fdd92',
+          top: '+new view',
+          halfW: 48,
+          halfH: 38,
+          settled: settledNotes.contains('dec'),
+        ),
+      );
   }
   if (translationNote) {
     const tx = 2775.0;
     buf
-      // External payment_gateway lane -> Payment translator gear -> Record payment -> Repair paid
-      ..write(
-        '<path d="M2696 286V110q0-14 14-14h7m-7-5l8 5-8 5" fill="none" stroke="#2c2438" stroke-width="2.4"/>',
-      )
-      ..write(
-        '<path d="M2831 96h14q10 0 10 10v58m-5-7l5 8 5-8" fill="none" stroke="#2c2438" stroke-width="2.4"/>',
-      )
-      ..write(
-        '<path d="M2855 246v36m-5-7l5 8 5-8" fill="none" stroke="#2c2438" stroke-width="2.4"/>',
-      )
+      // External Payment captured -> Read Model (Payments todo) -> Translating Automation (Pay translator) -> Record payment -> Repair paid
+      ..write('<path d="M2696 286v-40m-5 7l5-8 5 8" fill="none" stroke="#2c2438" stroke-width="2.4"/>')
+      ..write('<path d="M2696 168V110q0-14 14-14h7m-7-5l8 5-8 5" fill="none" stroke="#2c2438" stroke-width="2.4"/>')
+      ..write('<path d="M2831 96h14q10 0 10 10v58m-5-7l5 8 5-8" fill="none" stroke="#2c2438" stroke-width="2.4"/>')
+      ..write('<path d="M2855 246v36m-5-7l5 8 5-8" fill="none" stroke="#2c2438" stroke-width="2.4"/>')
       ..write(
         _gearStickySvg(
           tx,
@@ -416,9 +467,21 @@ String buildWallSvg({
           'Payment captured',
           '#ffbe76',
           top: 'external',
-          halfW: 48,
+          halfW: 46,
           halfH: 38,
           dashed: true,
+          settled: settledNotes.contains('trans'),
+        ),
+      )
+      ..write(
+        _noteSvg(
+          2696,
+          rowCommandY,
+          'Payments todo',
+          '#7fdd92',
+          top: 'read model',
+          halfW: 46,
+          halfH: 38,
           settled: settledNotes.contains('trans'),
         ),
       )
@@ -429,7 +492,7 @@ String buildWallSvg({
           'Record payment',
           '#79b6ff',
           top: 'local cmd',
-          halfW: 48,
+          halfW: 46,
           halfH: 38,
           settled: settledNotes.contains('trans'),
         ),
@@ -440,7 +503,7 @@ String buildWallSvg({
           rowEventY,
           'Repair paid',
           '#ffa63d',
-          halfW: 48,
+          halfW: 46,
           halfH: 38,
           settled: settledNotes.contains('trans'),
         ),

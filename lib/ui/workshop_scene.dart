@@ -34,6 +34,9 @@ class WorkshopScene extends StatefulComponent {
     required this.openQuestionNote,
     this.automationNote = false,
     this.translationNote = false,
+    this.priceProblemAdded = false,
+    this.quoteAutomationRemoved = false,
+    this.declineSlicesAdded = false,
     required this.orderingStage,
     required this.hasSelectedNoteInHand,
     required this.finale,
@@ -48,6 +51,9 @@ class WorkshopScene extends StatefulComponent {
   final bool openQuestionNote;
   final bool automationNote;
   final bool translationNote;
+  final bool priceProblemAdded;
+  final bool quoteAutomationRemoved;
+  final bool declineSlicesAdded;
   final bool orderingStage;
   final bool hasSelectedNoteInHand;
   final bool finale;
@@ -121,6 +127,7 @@ class _WorkshopSceneState extends State<WorkshopScene> {
     if (component.openQuestionNote) keys.add('pink');
     if (component.automationNote) keys.add('auto');
     if (component.translationNote) keys.add('trans');
+    if (component.declineSlicesAdded) keys.add('dec');
     return keys;
   }
 
@@ -371,6 +378,9 @@ class _WorkshopSceneState extends State<WorkshopScene> {
       openQuestionNote: component.openQuestionNote,
       automationNote: component.automationNote,
       translationNote: component.translationNote,
+      priceProblemAdded: component.priceProblemAdded,
+      quoteAutomationRemoved: component.quoteAutomationRemoved,
+      declineSlicesAdded: component.declineSlicesAdded,
       orderingStage: component.orderingStage,
       hasSelectedNoteInHand: component.hasSelectedNoteInHand,
       settledNotes: _settledNotes,

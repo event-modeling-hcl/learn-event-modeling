@@ -35,6 +35,9 @@ void main() {
       openQuestionNote: true,
       automationNote: true,
       translationNote: true,
+      priceProblemAdded: true,
+      quoteAutomationRemoved: true,
+      declineSlicesAdded: true,
       orderingStage: false,
       hasSelectedNoteInHand: false,
       settledNotes: const {},
@@ -49,16 +52,16 @@ void main() {
     expect(svg, contains('Q760.0 96 872.0 96'));
     expect(svg, isNot(contains('122h54')));
     expect(svg, isNot(contains('206h54')));
-    // Automation and translation gears and notes render (multi-word titles split into two text lines).
+    // Automation, translation read model, and iteration slice deltas render.
     expect(svg, contains('Quote sender'));
-    expect(svg, contains('Quotes to</text>'));
-    expect(svg, contains('Quote</text>'));
-    expect(svg, contains('sent</text>'));
+    expect(svg, contains('REMOVED'));
+    expect(svg, contains('history kept'));
+    expect(svg, contains('Payments</text>'));
+    expect(svg, contains('todo</text>'));
     expect(svg, contains('Pay translator'));
-    expect(svg, contains('Payment</text>'));
-    expect(svg, contains('captured</text>'));
-    expect(svg, contains('Record</text>'));
-    expect(svg, contains('Repair</text>'));
-    expect(svg, contains('paid</text>'));
+    expect(svg, contains('ITER 2 · +problem'));
+    expect(svg, contains('ITER 3 · +2 NEW SLICES'));
+    expect(svg, contains('Decline card'));
+    expect(svg, contains('Declined</text>'));
   });
 }
