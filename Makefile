@@ -14,7 +14,7 @@ VERSION := $(shell sed -n 's/^version: *//p' pubspec.yaml)
 TAG := v$(VERSION)
 JASPR_DEFINES := --dart-define=APP_VERSION=$(TAG)
 
-.PHONY: help deps model-validate model-fmt-check model-fmt fmt-check fmt analyze fix test test-slice gate build pages ci serve preview clean version release-check release-notes
+.PHONY: help deps model-validate model-fmt-check model-fmt fmt-check fmt analyze fix test test-slice gate build pages ci serve preview clean version release-check release-notes prepare-release
 
 help: ## Show available helper targets
 	@awk 'BEGIN {FS = ":.*## "} /^[a-zA-Z0-9_-]+:.*## / {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -95,6 +95,21 @@ release-check: ## Check pubspec.yaml version, CHANGELOG.md section, and tag agre
 
 release-notes: ## Print the CHANGELOG.md section of the pubspec.yaml version
 	@awk -v head='## [$(VERSION)]' 'index($$0, head) == 1 { on = 1; next } on && (/^## \[/ || /^\[[^]]+\]: /) { exit } on' CHANGELOG.md
+
+prepare-release: ## Set pubspec.yaml version and move [Unreleased] into a dated CHANGELOG.md section (usage: make prepare-release version=v0.2.0)
+	@new="$(version)"; new="$${new#v}"; old="$(VERSION)"; \
+	[[ "$$new" =~ ^[0-9]+\.[0-9]+\.[0-9]+$$ ]] || { echo "Usage: make prepare-release version=vX.Y.Z" >&2; exit 1; }; \
+	[[ "$$new" != "$$old" && "$$(printf '%s\n' "$$old" "$$new" | sort -V | tail -n1)" == "$$new" ]] || { echo "v$$new is not newer than pubspec.yaml version v$$old" >&2; exit 1; }; \
+	! git rev-parse -q --verify "refs/tags/v$$new" >/dev/null || { echo "Tag v$$new already exists" >&2; exit 1; }; \
+	awk '/^## \[Unreleased\]$$/ { on = 1; next } on && /^## \[/ { exit } on && NF { found = 1 } END { exit !found }' CHANGELOG.md || { echo "CHANGELOG.md [Unreleased] section is empty" >&2; exit 1; }; \
+	awk -v new="$$new" -v old="$$old" -v date="$$(date +%F)" ' \
+	  $$0 == "## [Unreleased]" { print; print ""; print "## [" new "] - " date; next } \
+	  /^\[Unreleased\]: / { repo = $$0; sub(/^\[Unreleased\]: /, "", repo); sub(/\/compare\/.*$$/, "", repo); \
+	    print "[Unreleased]: " repo "/compare/v" new "...HEAD"; print "[" new "]: " repo "/compare/v" old "...v" new; next } \
+	  { print }' CHANGELOG.md > CHANGELOG.md.tmp && mv CHANGELOG.md.tmp CHANGELOG.md; \
+	sed -i "s/^version: .*/version: $$new/" pubspec.yaml; \
+	$(MAKE) --no-print-directory release-check REF="v$$new"; \
+	echo "Next: review the diff, run 'make gate', commit 'chore: Release v$$new', push, then tag v$$new."
 
 clean: ## Remove build artifacts
 	rm -rf build

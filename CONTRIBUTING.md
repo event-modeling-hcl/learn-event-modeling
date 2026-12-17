@@ -259,10 +259,12 @@ review waits.
 This section is for maintainers. Each release is a `vX.Y.Z` git tag. Only a
 release tag deploys the game to GitHub Pages.
 
-1. Create a branch. Set `version: X.Y.Z` in `pubspec.yaml`.
-2. Move the `[Unreleased]` entries of `CHANGELOG.md` into a new
-   `## [X.Y.Z] - YYYY-MM-DD` section. Update the links at the end of the
-   file.
+1. Create a branch.
+2. Run `make prepare-release version=vX.Y.Z`. It sets `version: X.Y.Z` in
+   `pubspec.yaml`, moves the `[Unreleased]` entries of `CHANGELOG.md` into a
+   new `## [X.Y.Z] - YYYY-MM-DD` section, and updates the links at the end of
+   the file. It refuses a version that is not newer, a tag that exists, and
+   an empty `[Unreleased]` section.
 3. Run `make release-check` and `make gate`. Merge the pull request.
 4. Tag the newest commit of `main`, and push the tag:
 
