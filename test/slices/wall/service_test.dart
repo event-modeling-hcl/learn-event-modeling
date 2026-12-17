@@ -41,6 +41,9 @@ void main() {
     expect(result['openQuestionNote'], isFalse);
     expect(result['automationNote'], isFalse);
     expect(result['translationNote'], isFalse);
+    expect(result['priceProblemAdded'], isFalse);
+    expect(result['quoteAutomationRemoved'], isFalse);
+    expect(result['declineSlicesAdded'], isFalse);
     expect((result['places'] as List<Object?>).first, {
       'place': 1,
       'factName': 'Bike received',

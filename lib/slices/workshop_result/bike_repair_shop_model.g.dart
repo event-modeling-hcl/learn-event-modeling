@@ -1209,7 +1209,7 @@ const String bikeRepairShopV2Model = r'''
 # Event model of a bicycle repair shop: Iteration 2 (bounded fix in one slice).
 # Customer feedback: the price_to_accept screen showed only a euro amount, so customers
 # could not tell which bike problem was quoted. Because bike_received already stores
-# problem in FStore SQL, only the price_to_accept slice changes.
+# problem in the Event Store, only the price_to_accept slice changes.
 # Language: Event Modeling HCL v0.8.0.
 
 board {
@@ -1230,7 +1230,7 @@ board {
 }
 
 chapter "iteration_2_bounded_change" {
-  description = "Only workflow.price_to_accept changes: it adds problem from bike_received. Every other slice stays untouched because slices communicate only through domain events in FStore SQL."
+  description = "Only workflow.price_to_accept changes: it adds problem from bike_received. Every other slice stays untouched because slices communicate only through domain events in the Event Store."
   workflows = [
     workflow.receive_bike,
     workflow.bikes_to_check,
@@ -1385,7 +1385,7 @@ bounded_context "repair_shop" {
 
 decision "bounded_fix_in_one_slice" {
   statement = "Add problem from bike_received to readmodel.price_to_accept and screen.price_card. Change no other slice."
-  reason    = "bike_received already lives in FStore SQL. Rebuilding only lib/slices/price_to_accept/ updates the customer screen for every open repair without touching any other slice."
+  reason    = "bike_received already lives in the Event Store. Rebuilding only the price_to_accept slice updates the customer screen for every open repair without touching any other slice."
   on        = workflow.price_to_accept
 }
 
@@ -1606,7 +1606,7 @@ board {
 }
 
 chapter "iteration_3_evolve_and_delete" {
-  description = "Deletes obsolete send_price_quote while retaining quote_sent in FStore SQL history, and adds decline_price + declined_bikes to resolve the open hotspot."
+  description = "Deletes obsolete send_price_quote while retaining quote_sent in the Event Store history, and adds decline_price + declined_bikes to resolve the open hotspot."
   workflows   = [workflow.receive_bike, workflow.bikes_to_check, workflow.propose_price, workflow.price_to_accept, workflow.accept_price, workflow.decline_price, workflow.declined_bikes, workflow.repairs_to_start, workflow.start_repair, workflow.finish_repair, workflow.translate_payment, workflow.bikes_to_return, workflow.return_bike]
 }
 
@@ -1716,7 +1716,7 @@ bounded_context "repair_shop" {
   }
 
   event "quote_sent" {
-    description = "Retained historical event in FStore SQL even after workflow.send_price_quote is deleted."
+    description = "Retained historical event in the Event Store even after workflow.send_price_quote is deleted."
     aggregate   = aggregate.repair
     fields      = [field_type.ticket_number, field_type.customer_phone, field_type.price]
   }
@@ -1753,7 +1753,7 @@ bounded_context "repair_shop" {
 }
 
 decision "delete_slice_keep_event_history" {
-  statement = "Delete lib/slices/send_price_quote/ cleanly; keep quote_sent in FStore SQL because past quotes really happened."
+  statement = "Delete the send_price_quote slice cleanly; keep quote_sent in the Event Store because past quotes really happened."
   reason    = "Because slices share no code imports and communicate only via domain events, deleting an obsolete slice folder breaks nothing while event sourcing preserves full history."
 }
 

@@ -43,6 +43,15 @@ final wallView = View<WallState, WorkshopEvent>(
     QuestionAnsweredEvent(:final questionId) when questionId.value == 'translation_for_payment' => state.copyWith(
       translationNote: true,
     ),
+    QuestionAnsweredEvent(:final questionId) when questionId.value == 'iter2_bounded_slice' => state.copyWith(
+      priceProblemAdded: true,
+    ),
+    QuestionAnsweredEvent(:final questionId) when questionId.value == 'iter3_delete_slice' => state.copyWith(
+      quoteAutomationRemoved: true,
+    ),
+    QuestionAnsweredEvent(:final questionId) when questionId.value == 'iter3_add_decline' => state.copyWith(
+      declineSlicesAdded: true,
+    ),
     StageFinishedEvent(:final stage) when stage.value == 'naming_decisions' => state.copyWith(
       places: _map(state.places, _decide),
     ),

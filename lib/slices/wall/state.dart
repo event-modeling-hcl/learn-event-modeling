@@ -7,6 +7,9 @@ final class WallState {
     this.openQuestionNote = false,
     this.automationNote = false,
     this.translationNote = false,
+    this.priceProblemAdded = false,
+    this.quoteAutomationRemoved = false,
+    this.declineSlicesAdded = false,
   });
 
   static final initial = WallState(
@@ -18,6 +21,9 @@ final class WallState {
   final bool openQuestionNote;
   final bool automationNote;
   final bool translationNote;
+  final bool priceProblemAdded;
+  final bool quoteAutomationRemoved;
+  final bool declineSlicesAdded;
 
   WallState copyWith({
     List<WallPlace>? places,
@@ -25,12 +31,18 @@ final class WallState {
     bool? openQuestionNote,
     bool? automationNote,
     bool? translationNote,
+    bool? priceProblemAdded,
+    bool? quoteAutomationRemoved,
+    bool? declineSlicesAdded,
   }) => WallState(
     places: places ?? this.places,
     ruleNote: ruleNote ?? this.ruleNote,
     openQuestionNote: openQuestionNote ?? this.openQuestionNote,
     automationNote: automationNote ?? this.automationNote,
     translationNote: translationNote ?? this.translationNote,
+    priceProblemAdded: priceProblemAdded ?? this.priceProblemAdded,
+    quoteAutomationRemoved: quoteAutomationRemoved ?? this.quoteAutomationRemoved,
+    declineSlicesAdded: declineSlicesAdded ?? this.declineSlicesAdded,
   );
 
   @override
@@ -40,7 +52,10 @@ final class WallState {
         ruleNote != other.ruleNote ||
         openQuestionNote != other.openQuestionNote ||
         automationNote != other.automationNote ||
-        translationNote != other.translationNote) {
+        translationNote != other.translationNote ||
+        priceProblemAdded != other.priceProblemAdded ||
+        quoteAutomationRemoved != other.quoteAutomationRemoved ||
+        declineSlicesAdded != other.declineSlicesAdded) {
       return false;
     }
     if (places.length != other.places.length) return false;
@@ -51,10 +66,21 @@ final class WallState {
   }
 
   @override
-  int get hashCode => Object.hash(Object.hashAll(places), ruleNote, openQuestionNote, automationNote, translationNote);
+  int get hashCode => Object.hash(
+    Object.hashAll(places),
+    ruleNote,
+    openQuestionNote,
+    automationNote,
+    translationNote,
+    priceProblemAdded,
+    quoteAutomationRemoved,
+    declineSlicesAdded,
+  );
 
   @override
   String toString() =>
       'WallState(places: $places, ruleNote: $ruleNote, openQuestionNote: $openQuestionNote, '
-      'automationNote: $automationNote, translationNote: $translationNote)';
+      'automationNote: $automationNote, translationNote: $translationNote, '
+      'priceProblemAdded: $priceProblemAdded, quoteAutomationRemoved: $quoteAutomationRemoved, '
+      'declineSlicesAdded: $declineSlicesAdded)';
 }

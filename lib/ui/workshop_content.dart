@@ -209,7 +209,7 @@ const Map<String, QuestionPromptSpec> questionPrompts = {
     ],
     options: [
       'Store the external gateway payload directly inside the shop read models',
-      'A translator converts cents to euros, deduplicates, and runs Record payment',
+      'External event fills a read model, then a translating automation runs Record payment',
       'Let Rosa type the card receipt into the computer by hand',
     ],
   ),
@@ -233,7 +233,7 @@ const Map<String, QuestionPromptSpec> questionPrompts = {
     ],
     options: [
       'Every local read model subscribes straight to the carrier webhook',
-      'A translator maps and deduplicates the external event into a local command',
+      'A read model collects external events, then a translating automation sends a local command',
       'Ignore duplicate webhooks and trust the network',
     ],
   ),
@@ -245,7 +245,7 @@ const Map<String, QuestionPromptSpec> questionPrompts = {
     ],
     options: [
       'Yes — ask Idris to type the problem again when proposing a price',
-      'No — Bike received already recorded problem in FStore SQL',
+      'No — Bike received already recorded problem in the Event Store',
       'Yes — query the Bikes to check read model from another slice',
     ],
   ),
@@ -253,27 +253,27 @@ const Map<String, QuestionPromptSpec> questionPrompts = {
     speaker: 'eve',
     parts: [
       (
-        'In our FModel + FStore SQL app, slices never import each other — domain events are the only interface. ',
+        'In a Vertical Slice app, slices never import each other — domain events in the Event Store are the only interface. ',
         false,
       ),
       ('Which slice folder must the AI agent rebuild to fix Samira’s screen?', true),
     ],
     options: [
       'Rebuild receive_bike, propose_price, and price_to_accept together',
-      'Only lib/slices/price_to_accept/ — zero other slices change',
+      'Only the price_to_accept slice — zero other slices change',
       'Edit a shared BikeService class that all ten slices import',
     ],
   ),
   'iter3_delete_slice': QuestionPromptSpec(
     speaker: 'eve',
     parts: [
-      ('Iteration 3! Rosa stops sending SMS quotes, so we delete ', false),
-      ('lib/slices/send_price_quote/', true),
-      ('. What happens to past quote_sent events in FStore SQL?', false),
+      ('Iteration 3! Rosa stops sending SMS quotes, so we delete the ', false),
+      ('send_price_quote slice', true),
+      ('. What happens to past quote_sent events in the Event Store?', false),
     ],
     options: [
       'Run a SQL DELETE to erase all quote_sent rows from the event store',
-      'Delete the slice folder; historical quote_sent events stay in FStore SQL',
+      'Delete the slice folder; historical quote_sent events stay in the Event Store',
       'Keep the dead automation code forever in case another slice imports it',
     ],
   ),
@@ -285,7 +285,7 @@ const Map<String, QuestionPromptSpec> questionPrompts = {
     ],
     options: [
       'Modify start_repair and return_bike to handle declined prices inside them',
-      'Add two new isolated slice folders reading existing events from FStore SQL',
+      'Add two new isolated slice folders reading existing events from the Event Store',
       'Migrate the whole database schema before adding the decline button',
     ],
   ),

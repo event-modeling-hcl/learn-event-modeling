@@ -39,8 +39,9 @@ const _correct = <String, (String, String, String)>{
   ),
   'translation_for_payment': (
     'translation',
-    'A translator converts cents to euros, deduplicates, and runs Record payment',
-    'Yes. The Payment translator protects the shop from foreign fields and duplicate webhooks, and emits Repair paid.',
+    'External event fills a read model, then a translating automation runs Record payment',
+    'Yes. External Payment captured fills the Payments to record read model, then the translating automation '
+        'converts cents to euros, deduplicates, and runs Record payment to emit Repair paid.',
   ),
   'review_fact': ('review', 'Appointment canceled', 'Yes. It happened, and it matters to the practice.'),
   'review_order': ('review', 'Invoice sent', 'Yes. Each later event needs this one.'),
@@ -58,8 +59,8 @@ const _correct = <String, (String, String, String)>{
   ),
   'review_translation': (
     'review',
-    'A translator maps and deduplicates the external event into a local command',
-    'Yes. A translation keeps foreign shapes outside your bounded context.',
+    'A read model collects external events, then a translating automation sends a local command',
+    'Yes. A translation flows from an external event into a read model, then to a translating automation that keeps foreign shapes outside your domain.',
   ),
   'review_open_question': (
     'review',
@@ -68,26 +69,26 @@ const _correct = <String, (String, String, String)>{
   ),
   'iter2_information_completeness': (
     'review',
-    'No — Bike received already recorded problem in FStore SQL',
+    'No — Bike received already recorded problem in the Event Store',
     'Yes! Information completeness passes. Rosa already recorded problem in Bike received, '
-        'so FStore SQL holds it for every bike.',
+        'so the Event Store holds it for every bike.',
   ),
   'iter2_bounded_slice': (
     'review',
-    'Only lib/slices/price_to_accept/ — zero other slices change',
+    'Only the price_to_accept slice — zero other slices change',
     'Yes! Because domain events are the only interface between slices, the fix is completely bounded '
         'to one slice. No coupling, no ripple effect.',
   ),
   'iter3_delete_slice': (
     'review',
-    'Delete the slice folder; historical quote_sent events stay in FStore SQL',
+    'Delete the slice folder; historical quote_sent events stay in the Event Store',
     'Yes! Event sourcing keeps history append-only. Deleting an obsolete slice folder removes dead code '
         'cleanly without breaking anything else.',
   ),
   'iter3_add_decline': (
     'review',
-    'Add two new isolated slice folders reading existing events from FStore SQL',
-    'Yes! Each new slice reads existing events from FStore SQL and emits Price declined. '
+    'Add two new isolated slice folders reading existing events from the Event Store',
+    'Yes! Each new slice reads existing events from the Event Store and emits Price declined. '
         'Zero existing slices need edits.',
   ),
 };
@@ -135,7 +136,7 @@ const _wrong = <(String, String), String>{
   ('review_translation', 'Ignore duplicate webhooks and trust the network'):
       'Networks deliver webhooks twice. Where do you stop a duplicate from running twice?',
   ('iter2_information_completeness', 'Yes — ask Idris to type the problem again when proposing a price'):
-      'Check the orange events in FStore SQL. Did somebody already write the problem down?',
+      'Check the orange events in the Event Store. Did somebody already write the problem down?',
   ('iter2_information_completeness', 'Yes — query the Bikes to check read model from another slice'):
       'Slices never import or query another slice. Where do read models get their data?',
   ('iter2_bounded_slice', 'Rebuild receive_bike, propose_price, and price_to_accept together'):
@@ -148,8 +149,10 @@ const _wrong = <(String, String), String>{
       'Does any other slice import send_price_quote? Remember: slices only share domain events.',
   ('iter3_add_decline', 'Modify start_repair and return_bike to handle declined prices inside them'):
       'Why tangle unrelated slices when a new state_change and state_view slice can live side by side?',
-  ('iter3_add_decline', 'Migrate the whole database schema before adding the decline button'):
-      'FStore SQL already stores every domain event as append-only facts. Do existing events need a table migration?',
+  (
+    'iter3_add_decline',
+    'Migrate the whole database schema before adding the decline button',
+  ): 'The Event Store already keeps every domain event as append-only facts. Do existing events need a table migration?',
 };
 
 /// Decider for the `answer_question` slice; resolves feedback and rejects struck or unknown options.

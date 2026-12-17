@@ -97,10 +97,14 @@ void main() {
             ),
           ]);
       for (final (q, opt) in const [
-        ('iter2_information_completeness', 'No — Bike received already recorded problem in FStore SQL'),
-        ('iter2_bounded_slice', 'Only lib/slices/price_to_accept/ — zero other slices change'),
-        ('iter3_delete_slice', 'Delete the slice folder; historical quote_sent events stay in FStore SQL'),
-        ('iter3_add_decline', 'Add two new isolated slice folders reading existing events from FStore SQL'),
+        (
+          'translation_for_payment',
+          'External event fills a read model, then a translating automation runs Record payment',
+        ),
+        ('iter2_information_completeness', 'No — Bike received already recorded problem in the Event Store'),
+        ('iter2_bounded_slice', 'Only the price_to_accept slice — zero other slices change'),
+        ('iter3_delete_slice', 'Delete the slice folder; historical quote_sent events stay in the Event Store'),
+        ('iter3_add_decline', 'Add two new isolated slice folders reading existing events from the Event Store'),
       ]) {
         final events = await _d.decide(_cmd(q, opt), _d.initialState).toList();
         expect(events, hasLength(1));

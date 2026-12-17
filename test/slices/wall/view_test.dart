@@ -108,8 +108,22 @@ void main() {
 
     test('What does the paper wall show now? - automation_and_translation_notes', () {
       wallView
-          .givenEvents([ans('automation_for_quote'), ans('translation_for_payment')])
-          .thenState(WallState.initial.copyWith(automationNote: true, translationNote: true));
+          .givenEvents([
+            ans('automation_for_quote'),
+            ans('translation_for_payment'),
+            ans('iter2_bounded_slice'),
+            ans('iter3_delete_slice'),
+            ans('iter3_add_decline'),
+          ])
+          .thenState(
+            WallState.initial.copyWith(
+              automationNote: true,
+              translationNote: true,
+              priceProblemAdded: true,
+              quoteAutomationRemoved: true,
+              declineSlicesAdded: true,
+            ),
+          );
     });
   });
 

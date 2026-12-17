@@ -24,4 +24,7 @@ Map<String, Object?> encodeWallState(WallState state) => {
   'openQuestionNote': state.openQuestionNote,
   'automationNote': state.automationNote,
   'translationNote': state.translationNote,
+  'priceProblemAdded': state.priceProblemAdded,
+  'quoteAutomationRemoved': state.quoteAutomationRemoved,
+  'declineSlicesAdded': state.declineSlicesAdded,
 };

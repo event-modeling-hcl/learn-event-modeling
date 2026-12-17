@@ -131,7 +131,7 @@ void main() {
       (await ctrl.answerQuestion(
         sid,
         'translation_for_payment',
-        'A translator converts cents to euros, deduplicates, and runs Record payment',
+        'External event fills a read model, then a translating automation runs Record payment',
       )).eveReply,
       isNotNull,
     );
@@ -174,7 +174,7 @@ void main() {
       (await reloaded.answerQuestion(
         sid,
         'iter2_information_completeness',
-        'No — Bike received already recorded problem in FStore SQL',
+        'No — Bike received already recorded problem in the Event Store',
       )).eveReply,
       isNotNull,
     );
@@ -182,10 +182,12 @@ void main() {
       (await reloaded.answerQuestion(
         sid,
         'iter2_bounded_slice',
-        'Only lib/slices/price_to_accept/ — zero other slices change',
+        'Only the price_to_accept slice — zero other slices change',
       )).eveReply,
       isNotNull,
     );
+    snap = await reloaded.loadSnapshot();
+    expect(snap.wall.priceProblemAdded, isTrue);
     await reloaded.continueWorkshop(sid);
 
     // Step 10: Iteration 3 (delete slice, keep event history, add decline path)
@@ -196,7 +198,7 @@ void main() {
       (await reloaded.answerQuestion(
         sid,
         'iter3_delete_slice',
-        'Delete the slice folder; historical quote_sent events stay in FStore SQL',
+        'Delete the slice folder; historical quote_sent events stay in the Event Store',
       )).eveReply,
       isNotNull,
     );
@@ -204,10 +206,13 @@ void main() {
       (await reloaded.answerQuestion(
         sid,
         'iter3_add_decline',
-        'Add two new isolated slice folders reading existing events from FStore SQL',
+        'Add two new isolated slice folders reading existing events from the Event Store',
       )).eveReply,
       isNotNull,
     );
+    snap = await reloaded.loadSnapshot();
+    expect(snap.wall.quoteAutomationRemoved, isTrue);
+    expect(snap.wall.declineSlicesAdded, isTrue);
     await reloaded.continueWorkshop(sid);
     snap = await reloaded.loadSnapshot();
     expect(snap.stage, SessionLifecycleState.completed);
