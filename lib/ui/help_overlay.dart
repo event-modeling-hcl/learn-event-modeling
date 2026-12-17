@@ -62,11 +62,15 @@ class HelpOverlay extends StatelessComponent {
                 _kbd('←'),
                 .text(' '),
                 _kbd('→'),
-                .text(' — Walk left or right along the workshop floor.'),
+                .text(' or touch '),
+                _kbd('◀'),
+                .text(' '),
+                _kbd('▶'),
+                .text(' — Walk left or right along the workshop floor (tap to step or hold to walk).'),
               ]),
               li([
-                b([.text('Click the floor')]),
-                .text(' — Walk to any spot along the timeline wall.'),
+                b([.text('Swipe or tap the floor')]),
+                .text(' — Drag left/right on tablets or phones, or tap any spot along the timeline wall.'),
               ]),
               li([
                 b([.text('Click Rosa or Idris')]),

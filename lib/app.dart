@@ -381,6 +381,7 @@ class _AppState extends State<App> {
     final goal = _goalSpeaker(snap);
     final nearGoal = _isNearGoal(goal);
     final allDone = doneSet.length >= workshopSteps.length;
+    final isFinale = snap.stage == SessionLifecycleState.finished || snap.stage == SessionLifecycleState.completed;
 
     return main_(classes: _sidebarOpen ? 'with-drawer' : null, [
       header([
@@ -394,7 +395,7 @@ class _AppState extends State<App> {
             ),
         ]),
         span(id: 'short', [.text('Step ${stepIndex + 1} of ${workshopSteps.length}: $currentStep')]),
-        span(styles: const Styles(whiteSpace: .noWrap), [
+        span(classes: 'header-actions', [
           button(
             id: 'blueprint-toggle',
             type: .button,
@@ -431,7 +432,7 @@ class _AppState extends State<App> {
           declineSlicesAdded: snap.wall.declineSlicesAdded,
           orderingStage: snap.stage == SessionLifecycleState.ordering,
           hasSelectedNoteInHand: _selectedHandNote != null,
-          finale: snap.stage == SessionLifecycleState.finished || snap.stage == SessionLifecycleState.completed,
+          finale: isFinale,
           goalSpeaker: goal,
           onPlayerMoved: _onPlayerMoved,
           onHookSelected: _onHangAtSlot,
@@ -448,7 +449,47 @@ class _AppState extends State<App> {
           onClick: () => setState(() => _helpOpen = true),
           [
             span(classes: 'help-badge', [.text('?')]),
-            .text(' How to play'),
+            span(classes: 'help-label', [.text('How to play')]),
+          ],
+        ),
+        div(
+          classes: isFinale ? 'touch-pad finale-only-mobile' : 'touch-pad',
+          attributes: {'role': 'group', 'aria-label': 'Touch walk controls'},
+          [
+            button(
+              id: 'walk-left',
+              type: .button,
+              classes: 'touch-btn',
+              attributes: {'aria-label': 'Walk left'},
+              events: {
+                'pointerdown': (e) {
+                  e.preventDefault();
+                  _sceneBridge.startWalk(-1);
+                },
+                'pointerup': (_) => _sceneBridge.stopWalk(),
+                'pointercancel': (_) => _sceneBridge.stopWalk(),
+                'pointerleave': (_) => _sceneBridge.stopWalk(),
+                'contextmenu': (e) => e.preventDefault(),
+              },
+              [.text('◀')],
+            ),
+            button(
+              id: 'walk-right',
+              type: .button,
+              classes: 'touch-btn',
+              attributes: {'aria-label': 'Walk right'},
+              events: {
+                'pointerdown': (e) {
+                  e.preventDefault();
+                  _sceneBridge.startWalk(1);
+                },
+                'pointerup': (_) => _sceneBridge.stopWalk(),
+                'pointercancel': (_) => _sceneBridge.stopWalk(),
+                'pointerleave': (_) => _sceneBridge.stopWalk(),
+                'contextmenu': (e) => e.preventDefault(),
+              },
+              [.text('▶')],
+            ),
           ],
         ),
       ]),

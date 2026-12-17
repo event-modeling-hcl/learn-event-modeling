@@ -117,7 +117,9 @@ class WorkshopPanel extends StatelessComponent {
           div(classes: 'row', [
             button(type: .button, classes: 'go', onClick: onWalkToGoal, [.text('Go to $name')]),
           ]),
-          p(classes: 'small', [.text('You can also walk with the arrow keys, or select a person.')]),
+          p(classes: 'small', [
+            .text('You can also walk with the arrow keys, swipe or hold ◀ ▶ on touch screens, or tap a person.'),
+          ]),
         ],
       );
     }

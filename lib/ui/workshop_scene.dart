@@ -12,12 +12,18 @@ import 'workshop_svg.dart';
 /// Imperative navigation bridge for the animated SVG workshop scene.
 final class SceneBridge {
   void Function(double targetX, {bool fast, VoidCallback? onArrive})? _walkTo;
+  void Function(int direction)? _startWalk;
+  void Function()? _stopWalk;
   void Function()? _reset;
   void Function(String speaker)? _pulseTalk;
 
   void walkTo(double targetX, {bool fast = true, VoidCallback? onArrive}) {
     _walkTo?.call(targetX, fast: fast, onArrive: onArrive);
   }
+
+  void startWalk(int direction) => _startWalk?.call(direction);
+
+  void stopWalk() => _stopWalk?.call();
 
   void reset() => _reset?.call();
 
@@ -78,6 +84,13 @@ class _WorkshopSceneState extends State<WorkshopScene> {
   double _cs = 0;
   bool _keyLeft = false;
   bool _keyRight = false;
+  int _touchDir = 0;
+  double _touchWalkStartedMs = 0;
+  int? _dragPointerId;
+  double _dragStartX = 0;
+  double _dragLastX = 0;
+  bool _dragging = false;
+  bool _suppressNextClick = false;
   int _rafId = 0;
   double _lastTime = 0;
   VoidCallback? _onArrive;
@@ -94,6 +107,8 @@ class _WorkshopSceneState extends State<WorkshopScene> {
     super.initState();
     component.bridge
       .._walkTo = _walkTo
+      .._startWalk = _startWalk
+      .._stopWalk = _stopWalk
       .._reset = _reset
       .._pulseTalk = _pulseTalk;
 
@@ -102,6 +117,9 @@ class _WorkshopSceneState extends State<WorkshopScene> {
     _blurSub = web.EventStreamProviders.blurEvent.forTarget(web.window).listen((_) {
       _keyLeft = false;
       _keyRight = false;
+      _touchDir = 0;
+      _dragPointerId = null;
+      _dragging = false;
     });
     _resizeSub = web.EventStreamProviders.resizeEvent.forTarget(web.window).listen((_) => _applyCamera());
     _scheduleInitialPlacement();
@@ -156,6 +174,10 @@ class _WorkshopSceneState extends State<WorkshopScene> {
     _ex = 340;
     _tx = null;
     _cs = 0;
+    _touchDir = 0;
+    _dragPointerId = null;
+    _dragging = false;
+    _suppressNextClick = false;
     _onArrive = null;
     _settledNotes.clear();
     _knownNotes.clear();
@@ -204,6 +226,37 @@ class _WorkshopSceneState extends State<WorkshopScene> {
     _startLoop();
   }
 
+  bool get _zoomedFinale => component.finale && web.window.innerWidth >= 700;
+
+  void _startWalk(int direction) {
+    if (_zoomedFinale || direction == 0) return;
+    _touchDir = direction.sign;
+    _touchWalkStartedMs = web.window.performance.now();
+    _tx = null;
+    _onArrive = null;
+    if (_reducedMotion) {
+      _px = (_px + _touchDir * 120).clamp(90, worldEnd - 60);
+      _ex = _eveSpot();
+      _applyCamera();
+      _applyPeople();
+      component.onPlayerMoved(_px);
+      _touchDir = 0;
+      return;
+    }
+    _startLoop();
+  }
+
+  void _stopWalk() {
+    final prevDir = _touchDir;
+    _touchDir = 0;
+    if (prevDir != 0 && !_zoomedFinale && !_reducedMotion) {
+      final heldMs = web.window.performance.now() - _touchWalkStartedMs;
+      if (heldMs < 170) {
+        _walkTo(_px + prevDir * 180, fast: false);
+      }
+    }
+  }
+
   void _startLoop() {
     if (_rafId != 0) return;
     _lastTime = web.window.performance.now();
@@ -218,10 +271,11 @@ class _WorkshopSceneState extends State<WorkshopScene> {
     _lastTime = now;
 
     var v = 0.0;
-    if (_keyLeft || _keyRight) {
+    final holdDir = (_keyRight || _touchDir > 0 ? 1.0 : 0.0) - (_keyLeft || _touchDir < 0 ? 1.0 : 0.0);
+    if (holdDir != 0) {
       _tx = null;
       _onArrive = null;
-      v = (_keyRight ? 1.0 : 0.0) - (_keyLeft ? 1.0 : 0.0);
+      v = holdDir;
       _px = (_px + v * 460 * dt).clamp(90, worldEnd - 60);
     } else if (_tx != null) {
       final delta = _tx! - _px;
@@ -295,7 +349,55 @@ class _WorkshopSceneState extends State<WorkshopScene> {
     }
   }
 
+  void _onPointerDown(web.Event event) {
+    if (_zoomedFinale || !event.isA<web.PointerEvent>()) return;
+    final pe = event as web.PointerEvent;
+    if (pe.pointerType != 'touch') return;
+    _dragPointerId = pe.pointerId;
+    _dragStartX = pe.clientX.toDouble();
+    _dragLastX = _dragStartX;
+    _dragging = false;
+  }
+
+  void _onPointerMove(web.Event event) {
+    if (_dragPointerId == null || !event.isA<web.PointerEvent>()) return;
+    final pe = event as web.PointerEvent;
+    if (pe.pointerId != _dragPointerId) return;
+    if (!_dragging && (pe.clientX - _dragStartX).abs() > 10) {
+      _dragging = true;
+      _tx = null;
+      _onArrive = null;
+    }
+    if (_dragging && _cs > 0) {
+      final currentX = pe.clientX.toDouble();
+      final dx = currentX - _dragLastX;
+      _dragLastX = currentX;
+      _px = (_px - dx / _cs).clamp(90, worldEnd - 60);
+      _ex = _eveSpot();
+      _applyCamera();
+      _applyPeople(walking: true);
+      component.onPlayerMoved(_px);
+    }
+  }
+
+  void _onPointerEnd(web.Event event) {
+    if (_dragPointerId == null || !event.isA<web.PointerEvent>()) return;
+    final pe = event as web.PointerEvent;
+    if (pe.pointerId != _dragPointerId) return;
+    if (_dragging) {
+      _suppressNextClick = true;
+      _applyPeople(walking: false);
+      _startLoop();
+    }
+    _dragPointerId = null;
+    _dragging = false;
+  }
+
   void _onClickScene(web.Event event) {
+    if (_suppressNextClick) {
+      _suppressNextClick = false;
+      return;
+    }
     final target = event.target;
     if (target == null || !target.isA<web.Element>()) return;
     final el = target as web.Element;
@@ -312,7 +414,7 @@ class _WorkshopSceneState extends State<WorkshopScene> {
       _walkTo(pos - (_px > pos ? -105 : 105), fast: true);
       return;
     }
-    if (!component.finale && event.isA<web.MouseEvent>() && _cs > 0) {
+    if (!_zoomedFinale && event.isA<web.MouseEvent>() && _cs > 0) {
       final me = event as web.MouseEvent;
       final b = _sceneKey.currentNode?.getBoundingClientRect();
       if (b != null) {
@@ -403,8 +505,14 @@ class _WorkshopSceneState extends State<WorkshopScene> {
     return section(
       key: _sceneKey,
       id: 'scene',
-      attributes: {'aria-label': 'The workshop. Use the left and right arrow keys to walk.'},
-      events: {'click': _onClickScene},
+      attributes: {'aria-label': 'The workshop. Use arrow keys, swipe, or tap the walk buttons to move.'},
+      events: {
+        'click': _onClickScene,
+        'pointerdown': _onPointerDown,
+        'pointermove': _onPointerMove,
+        'pointerup': _onPointerEnd,
+        'pointercancel': _onPointerEnd,
+      },
       [RawText(svgMarkup)],
     );
   }
