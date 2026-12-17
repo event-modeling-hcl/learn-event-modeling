@@ -94,6 +94,8 @@ class BlueprintStudioOverlay extends StatelessComponent {
               ]),
             ]),
             div(classes: 'bp-body', [
+              if (tab != BlueprintTab.model)
+                p(classes: 'bp-swipe-hint', [.text('↔ Swipe diagram left or right to inspect')]),
               switch (tab) {
                 BlueprintTab.board => div(classes: 'bp-svg-wrap', [RawText(buildFullBoardSvg(iteration: iteration))]),
                 BlueprintTab.shopUi => div(classes: 'bp-svg-wrap', [
