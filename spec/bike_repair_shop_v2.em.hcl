@@ -1,7 +1,7 @@
 # Event model of a bicycle repair shop: Iteration 2 (bounded fix in one slice).
 # Customer feedback: the price_to_accept screen showed only a euro amount, so customers
 # could not tell which bike problem was quoted. Because bike_received already stores
-# problem in FStore SQL, only the price_to_accept slice changes.
+# problem in the Event Store, only the price_to_accept slice changes.
 # Language: Event Modeling HCL v0.8.0.
 
 board {
@@ -22,7 +22,7 @@ board {
 }
 
 chapter "iteration_2_bounded_change" {
-  description = "Only workflow.price_to_accept changes: it adds problem from bike_received. Every other slice stays untouched because slices communicate only through domain events in FStore SQL."
+  description = "Only workflow.price_to_accept changes: it adds problem from bike_received. Every other slice stays untouched because slices communicate only through domain events in the Event Store."
   workflows = [
     workflow.receive_bike,
     workflow.bikes_to_check,
@@ -177,7 +177,7 @@ bounded_context "repair_shop" {
 
 decision "bounded_fix_in_one_slice" {
   statement = "Add problem from bike_received to readmodel.price_to_accept and screen.price_card. Change no other slice."
-  reason    = "bike_received already lives in FStore SQL. Rebuilding only lib/slices/price_to_accept/ updates the customer screen for every open repair without touching any other slice."
+  reason    = "bike_received already lives in the Event Store. Rebuilding only the price_to_accept slice updates the customer screen for every open repair without touching any other slice."
   on        = workflow.price_to_accept
 }
 

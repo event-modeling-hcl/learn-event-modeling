@@ -30,11 +30,12 @@ chapter "one_play_through" {
     to a command), checks information completeness, writes a Given-When-Then
     rule, adds an automation (send_price_quote) and a translation
     (translate_payment), hangs an open question, reviews hard topics, and sees
-    the full board, generated shop UI, and FModel + FStore SQL vertical-slice
+    the full board, generated shop UI, and Vertical Slice + Event Store
     architecture. In Iteration 2, customer feedback drives a bounded fix inside
-    one single slice (price_to_accept). In Iteration 3, the learner deletes an
-    obsolete slice (send_price_quote) while keeping its event history in FStore
-    SQL, and adds decline_price + declined_bikes to resolve the open hotspot.
+    one single slice (price_to_accept) shown on the board. In Iteration 3, the
+    learner deletes an obsolete slice (send_price_quote) while keeping its event
+    history in the Event Store, and adds decline_price + declined_bikes to
+    resolve the open hotspot, with added and removed slices shown on the board.
     Ten steps: Listen, Order, Decisions, Information, Rule, Automations, Open
     question, Review, Iter 2, Iter 3.
   EOT
@@ -1132,7 +1133,7 @@ state_change "hang_fact_note" {
 }
 
 state_view "wall" {
-  status = "done"
+  status = "planned"
 
   readmodel "wall" {
     question = "What does the paper wall show now?"
@@ -1159,10 +1160,22 @@ state_view "wall" {
     field "translation_note" {
       type = "Boolean"
     }
+
+    field "price_problem_added" {
+      type = "Boolean"
+    }
+
+    field "quote_automation_removed" {
+      type = "Boolean"
+    }
+
+    field "decline_slices_added" {
+      type = "Boolean"
+    }
   }
 
   screen "paper_wall" {
-    description = "Six places in time order. Read models connect up to screens with attached actor stickies, and commands start down from screens with attached actor stickies (never directly from a read model to a command). Also shows the rule after place 3, the send_price_quote automation after place 2, the translate_payment translation after place 5, and the open question after place 2."
+    description = "Six places in time order. Read models connect up to screens with attached actor stickies, and commands start down from screens with attached actor stickies (never directly from a read model to a command). Translations flow from an external event to a read model, then to a translating automation gear, then to a local command and event. Also shows Iteration 2 updated slice (price_to_accept) and Iteration 3 removed (send_price_quote) and added (decline_price, declined_bikes) slices directly on the board."
     actor       = actor.learner
 
     field "places" {
@@ -1183,6 +1196,18 @@ state_view "wall" {
     }
 
     field "translation_note" {
+      type = "Boolean"
+    }
+
+    field "price_problem_added" {
+      type = "Boolean"
+    }
+
+    field "quote_automation_removed" {
+      type = "Boolean"
+    }
+
+    field "decline_slices_added" {
       type = "Boolean"
     }
   }
@@ -1223,9 +1248,27 @@ state_view "wall" {
   }
 
   field_source {
-    description = "True when translation_for_payment is answered. Shows external payment_captured -> payment_translator gear -> record_payment -> Repair paid."
+    description = "True when translation_for_payment is answered. Shows external payment_captured -> captured_payments_to_record read model -> payment_translator automation gear -> record_payment -> Repair paid."
     inputs      = [event.workshop.question_answered.field.question_id]
     target      = readmodel.wall.field.translation_note
+  }
+
+  field_source {
+    description = "True when iter2_bounded_slice is answered. Highlights the single updated price_to_accept slice (+ problem from Bike received) on the board."
+    inputs      = [event.workshop.question_answered.field.question_id]
+    target      = readmodel.wall.field.price_problem_added
+  }
+
+  field_source {
+    description = "True when iter3_delete_slice is answered. Marks the removed send_price_quote automation slice on the board while keeping historical Quote sent in the Event Store."
+    inputs      = [event.workshop.question_answered.field.question_id]
+    target      = readmodel.wall.field.quote_automation_removed
+  }
+
+  field_source {
+    description = "True when iter3_add_decline is answered. Replaces the open hotspot on the board with the newly added decline_price and declined_bikes slices."
+    inputs      = [event.workshop.question_answered.field.question_id]
+    target      = readmodel.wall.field.decline_slices_added
   }
 
   scenario "the_first_note_lights_its_place" {
@@ -1521,7 +1564,7 @@ state_change "answer_question" {
     the wall?” The most probable answer / A pink note with the question,
     correct / Nothing.
   EOT
-  status      = "done"
+  status      = "planned"
 
   screen "question_card" {
     actor  = actor.learner

@@ -6,7 +6,7 @@ board {
 }
 
 chapter "iteration_3_evolve_and_delete" {
-  description = "Deletes obsolete send_price_quote while retaining quote_sent in FStore SQL history, and adds decline_price + declined_bikes to resolve the open hotspot."
+  description = "Deletes obsolete send_price_quote while retaining quote_sent in the Event Store history, and adds decline_price + declined_bikes to resolve the open hotspot."
   workflows   = [workflow.receive_bike, workflow.bikes_to_check, workflow.propose_price, workflow.price_to_accept, workflow.accept_price, workflow.decline_price, workflow.declined_bikes, workflow.repairs_to_start, workflow.start_repair, workflow.finish_repair, workflow.translate_payment, workflow.bikes_to_return, workflow.return_bike]
 }
 
@@ -116,7 +116,7 @@ bounded_context "repair_shop" {
   }
 
   event "quote_sent" {
-    description = "Retained historical event in FStore SQL even after workflow.send_price_quote is deleted."
+    description = "Retained historical event in the Event Store even after workflow.send_price_quote is deleted."
     aggregate   = aggregate.repair
     fields      = [field_type.ticket_number, field_type.customer_phone, field_type.price]
   }
@@ -153,7 +153,7 @@ bounded_context "repair_shop" {
 }
 
 decision "delete_slice_keep_event_history" {
-  statement = "Delete lib/slices/send_price_quote/ cleanly; keep quote_sent in FStore SQL because past quotes really happened."
+  statement = "Delete the send_price_quote slice cleanly; keep quote_sent in the Event Store because past quotes really happened."
   reason    = "Because slices share no code imports and communicate only via domain events, deleting an obsolete slice folder breaks nothing while event sourcing preserves full history."
 }
 
