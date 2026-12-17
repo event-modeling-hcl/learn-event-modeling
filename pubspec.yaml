@@ -1,6 +1,6 @@
 name: learn_event_modeling
 description: Eve's workshop - an event modeling learning game built with Jaspr and fmodel_dart vertical slices.
-version: 0.1.0
+version: 0.2.0
 
 environment:
   sdk: ^3.10.0

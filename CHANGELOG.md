@@ -9,6 +9,43 @@ Each release is a `vX.Y.Z` git tag that matches the `version` in
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-17
+
+### Added
+
+- An Automations step. The learner models a Quote sender automation and a
+  Pay translator that turns the external Payment captured fact into a local
+  command through a Payments todo read model.
+- Two more iterations of the bike repair shop. Iteration 2 fixes the price
+  view in one slice and leaves the other slices unchanged. Iteration 3
+  deletes the Quote sender, keeps Quote sent in the history, and answers the
+  open question with a decline flow. The workshop now has ten steps.
+- Screens on the wall: white wireframe stickies with a yellow actor sticky.
+  Read models feed a screen, and commands start from a screen.
+- The wall marks the slices that each iteration adds, updates, or removes.
+- Blueprint Studio, opened with the Blueprint button: one view for each
+  iteration with the tabs Full Board, Shop App UI, Slice Architecture, and
+  `.em.hcl` Model. The Full Board shows the added, updated, and removed
+  slice counts.
+- The models of Iteration 2 and Iteration 3
+  (`spec/bike_repair_shop_v2.em.hcl` and `spec/bike_repair_shop_v3.em.hcl`).
+  The game shows them as content.
+- `make prepare-release version=vX.Y.Z` prepares `pubspec.yaml` and
+  `CHANGELOG.md` for a release.
+
+### Changed
+
+- The How to play legend explains the Screen, Actor, and Gear stickies.
+- The game says Event Store and Vertical Slice instead of implementation
+  names.
+
+### Fixed
+
+- The How to play pill no longer covers the Receive form.
+- Disabled buttons have enough contrast.
+- The arrows of the Blueprint Studio diagrams show all arrowheads and avoid
+  the stickies.
+
 ## [0.1.0] - 2026-12-16
 
 ### Added
@@ -47,5 +84,6 @@ Each release is a `vX.Y.Z` git tag that matches the `version` in
   each push and pull request, and deploys GitHub Pages from each `vX.Y.Z`
   tag with a GitHub Release.
 
-[Unreleased]: https://github.com/event-modeling-hcl/learn-event-modeling/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/event-modeling-hcl/learn-event-modeling/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/event-modeling-hcl/learn-event-modeling/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/event-modeling-hcl/learn-event-modeling/releases/tag/v0.1.0
