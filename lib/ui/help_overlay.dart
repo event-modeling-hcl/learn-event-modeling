@@ -83,7 +83,7 @@ class HelpOverlay extends StatelessComponent {
               li([
                 b([.text('Blueprint')]),
                 .text(
-                  ' — Open the Blueprint Studio for the Full Board, generated Shop App UI, FModel + FStore SQL architecture, and all 3 ',
+                  ' — Open the Blueprint Studio for the Full Board, generated Shop App UI, Slice Architecture, and all 3 ',
                 ),
                 code([.text('.em.hcl')]),
                 .text(' models.'),
@@ -111,7 +111,7 @@ class HelpOverlay extends StatelessComponent {
               ]),
               li([
                 span(classes: 'chip ev', [.text('Event')]),
-                .text(' — A past-tense fact stored in FStore SQL (dashed = external system).'),
+                .text(' — A past-tense fact stored in the Event Store (dashed = external system).'),
               ]),
               li([
                 span(classes: 'chip cmd', [.text('Command')]),
@@ -123,7 +123,7 @@ class HelpOverlay extends StatelessComponent {
               ]),
               li([
                 span(classes: 'chip auto', [.text('Gear')]),
-                .text(' — An automation processor (purple) or external translation adapter (teal).'),
+                .text(' — An automation (purple) or translating automation (teal) reading from a green read model.'),
               ]),
               li([
                 span(classes: 'chip hot', [.text('Open question')]),

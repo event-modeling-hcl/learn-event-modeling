@@ -89,25 +89,25 @@ String buildFullBoardSvg({required int iteration}) {
   final dim = isV2 ? 0.42 : 1.0;
   final qOp = isV3 ? 0.36 : dim;
   final title = switch (iteration) {
-    2 => 'Iteration 2 — Bounded Fix in ONE Slice (price_to_accept) · 11 Slices Untouched',
-    3 => 'Iteration 3 — Delete send_price_quote (Keep Event History) + Add Decline Path',
-    _ => 'Iteration 1 — Complete Bicycle Repair Shop Blueprint (12 Vertical Slices)',
+    2 => 'Iteration 2 — ~1 slice updated (price_to_accept) · 0 added · 0 removed · 11 untouched',
+    3 => 'Iteration 3 — -1 slice removed (send_price_quote) · +2 added (decline_price, declined_bikes)',
+    _ => 'Iteration 1 — +12 vertical slices added (Bicycle Repair Shop Blueprint)',
   };
 
   final buf = StringBuffer()
     ..write(
-      '<svg class="blueprint-svg" viewBox="0 0 1240 442" role="img" aria-label="Full Event Modeling board for Iteration $iteration">'
+      '<svg class="blueprint-svg" viewBox="0 0 1310 442" role="img" aria-label="Full Event Modeling board for Iteration $iteration">'
       '<defs><marker id="fb-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto">'
       '<path d="M0 1L9 5L0 9z" fill="#2c2438"/></marker></defs>'
-      '<rect width="1240" height="442" rx="12" fill="#fcfaf5" stroke="#2c2438" stroke-width="2"/>'
-      '<rect x="10" y="34" width="1220" height="80" rx="6" fill="#f3f6fb"/>'
-      '<rect x="10" y="118" width="1220" height="90" rx="6" fill="#f9f7f2"/>'
-      '<rect x="10" y="212" width="1220" height="84" rx="6" fill="#fff4e6"/>'
-      '<rect x="10" y="302" width="1220" height="60" rx="6" fill="#eef9f7"/>'
+      '<rect width="1310" height="442" rx="12" fill="#fcfaf5" stroke="#2c2438" stroke-width="2"/>'
+      '<rect x="10" y="34" width="1290" height="80" rx="6" fill="#f3f6fb"/>'
+      '<rect x="10" y="118" width="1290" height="90" rx="6" fill="#f9f7f2"/>'
+      '<rect x="10" y="212" width="1290" height="84" rx="6" fill="#fff4e6"/>'
+      '<rect x="10" y="302" width="1290" height="60" rx="6" fill="#eef9f7"/>'
       '<text x="20" y="23" font-size="13" font-weight="700" fill="#2c2438">$title</text>'
-      '<text x="1218" y="47" text-anchor="end" font-size="10" font-weight="700" fill="#51607a">SCREENS, ACTORS &amp; GEARS</text>'
+      '<text x="1288" y="47" text-anchor="end" font-size="10" font-weight="700" fill="#51607a">SCREENS, ACTORS &amp; GEARS</text>'
       '<text x="18" y="132" font-size="10" font-weight="700" fill="#51607a">COMMANDS (BLUE) &amp; READ MODELS (GREEN)</text>'
-      '<text x="18" y="227" font-size="10" font-weight="700" fill="#b45309">INTERNAL EVENTS — repair_shop (FStore SQL)</text>'
+      '<text x="18" y="227" font-size="10" font-weight="700" fill="#b45309">INTERNAL EVENTS — repair_shop (Event Store)</text>'
       '<text x="18" y="317" font-size="10" font-weight="700" fill="#0f766e">EXTERNAL SYSTEM — payment_gateway (Card Terminal)</text>',
     );
 
@@ -176,7 +176,7 @@ String buildFullBoardSvg({required int iteration}) {
   if (isV2) {
     buf.write(
       '<path d="M85 280V294H482V198" fill="none" stroke="#15803d" stroke-width="2.2" stroke-dasharray="5 3" marker-end="url(#fb-arr)"/>'
-      '<text x="278" y="305" text-anchor="middle" font-size="9.5" font-weight="700" fill="#15803d">reads bike_received.problem from FStore SQL</text>',
+      '<text x="278" y="305" text-anchor="middle" font-size="9.5" font-weight="700" fill="#15803d">reads bike_received.problem from Event Store</text>',
     );
   }
   if (isV3) {
@@ -214,28 +214,31 @@ String buildFullBoardSvg({required int iteration}) {
     ..write(_box(922, 144, 74, 50, '#7fdd92', 'Bikes to', l2: 'return', tag: 'read model', op: dim))
     ..write(_arr('M959 144Q959 88 1002 88', op: dim))
     ..write(_sliceCol(1010, 'Return desk', 'Rosa', 'Return', 'bike', 'Bike', 'returned', op: dim, w: 88))
-    ..write(_box(1020, 312, 102, 42, '#ffbe76', 'Payment', l2: 'captured', tag: 'external', dashed: true, op: dim))
-    ..write(_arr('M1122 332H1142V108', op: dim))
-    ..write(_gear(1134, 66, 'Translator', '#99f6e4', op: dim))
-    ..write(_arr('M1179 108V140', op: dim))
-    ..write(_box(1134, 144, 90, 50, '#79b6ff', 'Record', l2: 'payment', op: dim))
-    ..write(_arr('M1179 194V232', op: dim))
-    ..write(_box(1134, 236, 90, 44, '#ffa63d', 'Repair', l2: 'paid', op: dim));
+    // Translation: external Payment captured -> Read Model (Payments todo) -> Translator gear -> Record payment -> Repair paid
+    ..write(_box(1108, 312, 86, 42, '#ffbe76', 'Payment', l2: 'captured', tag: 'external', dashed: true, op: dim))
+    ..write(_arr('M1151 312V198', op: dim))
+    ..write(_box(1110, 144, 82, 50, '#7fdd92', 'Payments', l2: 'todo', tag: 'read model', op: dim))
+    ..write(_arr('M1151 144V112', op: dim))
+    ..write(_gear(1152, 66, 'Translator', '#99f6e4', op: dim))
+    ..write(_arr('M1238 108V140', op: dim))
+    ..write(_box(1204, 144, 86, 50, '#79b6ff', 'Record', l2: 'payment', op: dim))
+    ..write(_arr('M1247 194V232', op: dim))
+    ..write(_box(1204, 236, 86, 44, '#ffa63d', 'Repair', l2: 'paid', op: dim));
 
   final checkText = switch (iteration) {
     2 =>
       'Information Completeness Check (Iter 2): price_card.problem <- Bike received.problem ✓  ·  price <- Price proposed.price ✓  ·  No new form needed!',
     3 =>
-      'Event Sourcing Audit (Iter 3): rm -rf lib/slices/send_price_quote/ ✓  ·  Past quote_sent events stay in FStore SQL ✓  ·  declined_bikes <- Bike received + Price declined ✓',
+      'Event Store Audit (Iter 3): -1 slice removed (send_price_quote) ✓  ·  Past quote_sent events stay in Event Store ✓  ·  +2 slices added (decline_price, declined_bikes) ✓',
     _ =>
       'Information Completeness Check: every screen field traces to an orange event  ·  phone <- Bike received ✓  ·  price <- Price proposed ✓  ·  euros <- Payment captured ÷ 100 ✓',
   };
   buf
-    ..write('<rect x="10" y="370" width="1220" height="60" rx="8" fill="#1e293b"/>')
+    ..write('<rect x="10" y="370" width="1290" height="60" rx="8" fill="#1e293b"/>')
     ..write('<text x="26" y="394" font-size="11.5" font-weight="700" fill="#7fdd92">✓ $checkText</text>')
     ..write(
       '<text x="26" y="415" font-size="11" fill="#cbd5e1">'
-      'Rule: Read models (green) always feed Screens (white + yellow Actor) or Automation Gears (purple/teal) — never directly into Commands (blue).</text></svg>',
+      'Rules: Read models (green) feed Screens (white + yellow Actor) or Automations/Translations (gears) — never directly into Commands (blue).</text></svg>',
     );
   return buf.toString();
 }

@@ -295,7 +295,7 @@ class WorkshopPanel extends StatelessComponent {
         [
           .text(
             'Iteration 1 is complete! $summaryText Your event model is a real blueprint: inspect the Full Board, '
-            'the Shop App UI, and the FModel + FStore SQL vertical-slice architecture — then enter Iteration 2!',
+            'the Shop App UI, and the Slice Architecture — then enter Iteration 2!',
           ),
         ],
         [
@@ -319,7 +319,7 @@ class WorkshopPanel extends StatelessComponent {
             button(
               type: .button,
               onClick: () => onOpenBlueprint(1, BlueprintTab.architecture),
-              [.text('FModel + FStore SQL')],
+              [.text('Slice Architecture')],
             ),
             button(type: .button, onClick: onCopyFile, [.text('Copy .em.hcl')]),
             if (copyStatus.isNotEmpty)
@@ -344,7 +344,7 @@ class WorkshopPanel extends StatelessComponent {
         [
           .text(
             'All 3 iterations are complete! You modeled the shop with screens, actors, automations, and translations, '
-            'shipped a 1-slice fix in Iteration 2, and deleted an obsolete slice while keeping FStore SQL history in Iteration 3.',
+            'shipped a 1-slice fix in Iteration 2, and deleted an obsolete slice while keeping Event Store history in Iteration 3.',
           ),
         ],
         [
@@ -363,7 +363,7 @@ class WorkshopPanel extends StatelessComponent {
             button(
               type: .button,
               onClick: () => onOpenBlueprint(3, BlueprintTab.architecture),
-              [.text('FModel + FStore SQL')],
+              [.text('Slice Architecture')],
             ),
             button(
               type: .button,
@@ -451,7 +451,7 @@ class WorkshopPanel extends StatelessComponent {
             button(
               type: .button,
               onClick: () => onOpenBlueprint(iterNum, BlueprintTab.architecture),
-              [.text('FModel + FStore SQL')],
+              [.text('Slice Architecture')],
             ),
           ]),
       ],

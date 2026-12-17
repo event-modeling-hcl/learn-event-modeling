@@ -7,7 +7,7 @@ import 'full_board_svg.dart';
 
 enum BlueprintTab { board, shopUi, architecture, model }
 
-/// Modal studio showing the Full Board, generated Shop UI, FModel + FStore SQL architecture, and `.em.hcl` files.
+/// Modal studio showing the Full Board, generated Shop UI, Slice Architecture, and `.em.hcl` files.
 class BlueprintStudioOverlay extends StatelessComponent {
   const BlueprintStudioOverlay({
     super.key,
@@ -82,7 +82,7 @@ class BlueprintStudioOverlay extends StatelessComponent {
                 for (final (t, label) in const [
                   (BlueprintTab.board, 'Full Board'),
                   (BlueprintTab.shopUi, 'Shop App UI'),
-                  (BlueprintTab.architecture, 'FModel + FStore SQL'),
+                  (BlueprintTab.architecture, 'Slice Architecture'),
                   (BlueprintTab.model, '.em.hcl Model'),
                 ])
                   button(
