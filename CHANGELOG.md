@@ -9,6 +9,25 @@ Each release is a `vX.Y.Z` git tag that matches the `version` in
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-18
+
+### Added
+
+- A welcome button (“What is a domain and an event?”) and a Domain vs. Event
+  callout in the How to play guide explaining the difference between a
+  business domain and a domain event.
+- An append-only Event Store explanation and a direct Clear local storage
+  button inside the Events drawer explaining why Restart appends a
+  `WorkshopRestartedEvent` instead of erasing history and how to empty
+  `localStorage['eve-workshop-1']`.
+
+### Changed
+
+- Clicking Restart shows an explanation from Eve about the append-only Event
+  Store and how to clear local storage.
+- The listening prompt and the How to play storage section reinforce Domain
+  vs. Event and append-only event history.
+
 ## [0.3.0] - 2026-12-17
 
 ### Added
@@ -101,7 +120,8 @@ Each release is a `vX.Y.Z` git tag that matches the `version` in
   each push and pull request, and deploys GitHub Pages from each `vX.Y.Z`
   tag with a GitHub Release.
 
-[Unreleased]: https://github.com/event-modeling-hcl/learn-event-modeling/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/event-modeling-hcl/learn-event-modeling/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/event-modeling-hcl/learn-event-modeling/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/event-modeling-hcl/learn-event-modeling/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/event-modeling-hcl/learn-event-modeling/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/event-modeling-hcl/learn-event-modeling/releases/tag/v0.1.0
