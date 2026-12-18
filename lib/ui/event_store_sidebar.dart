@@ -16,6 +16,7 @@ class EventStoreSidebar extends StatelessComponent {
     required this.jsonCopyStatus,
     required this.onSelectTab,
     required this.onCopyJson,
+    required this.onClearStorage,
     required this.onClose,
   });
 
@@ -25,6 +26,7 @@ class EventStoreSidebar extends StatelessComponent {
   final String jsonCopyStatus;
   final void Function(EventSidebarTab tab) onSelectTab;
   final VoidCallback onCopyJson;
+  final VoidCallback onClearStorage;
   final VoidCallback onClose;
 
   @override
@@ -81,15 +83,46 @@ class EventStoreSidebar extends StatelessComponent {
   }
 
   Component _buildEventsTab(List<WorkshopEvent> events) {
-    if (events.isEmpty) {
-      return p(classes: 'drawer-empty', [
-        .text('No events recorded yet. Select “I am ready” to append '),
-        code([.text('WorkshopStartedEvent')]),
-        .text('.'),
-      ]);
-    }
+    final hasRestart = events.any((item) => item is WorkshopRestartedEvent);
     return div(classes: 'ev-list', [
-      for (var i = events.length - 1; i >= 0; i--) _buildEventCard(i + 1, events[i], isLatest: i == events.length - 1),
+      div(classes: 'drawer-note', [
+        p([
+          b([.text('Why is the Event Store never emptied on Restart?')]),
+          .text(
+            ' An Event Store is append-only: each orange card is a past-tense domain event in the ',
+          ),
+          code([.text('workshop')]),
+          .text(' domain. Restart appends a '),
+          code([.text('WorkshopRestartedEvent')]),
+          .text(
+            ' instead of deleting history, just like a ledger keeps past entries.',
+          ),
+        ]),
+        if (events.isNotEmpty)
+          div(classes: 'drawer-note-actions', [
+            button(
+              id: 'drawer-clear-storage',
+              type: .button,
+              classes: 'drawer-clear',
+              onClick: onClearStorage,
+              [.text('Clear local storage')],
+            ),
+            span(classes: 'drawer-note-hint', [
+              .text(
+                hasRestart ? 'Empties all sessions from localStorage.' : 'Or delete eve-workshop-1 in DevTools.',
+              ),
+            ]),
+          ]),
+      ]),
+      if (events.isEmpty)
+        p(classes: 'drawer-empty', [
+          .text('No events recorded yet. Select “I am ready” to append '),
+          code([.text('WorkshopStartedEvent')]),
+          .text('.'),
+        ])
+      else
+        for (var i = events.length - 1; i >= 0; i--)
+          _buildEventCard(i + 1, events[i], isLatest: i == events.length - 1),
     ]);
   }
 

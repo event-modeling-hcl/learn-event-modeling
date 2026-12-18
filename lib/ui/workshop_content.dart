@@ -30,6 +30,14 @@ const String welcomePromptSuffix =
 const String wallExplanation =
     'Time. The left end is the first moment, and the right end is the last one. You walk through time when you walk along it.';
 
+const String domainAndEventExplanation =
+    'A domain is the real-world business area you study — here, Rosa’s bicycle repair shop, its people, and its rules. '
+    'A domain event is one concrete fact that happened inside that domain and changed something important, written in the past tense — like “Bike received” or “Price accepted”.';
+
+const String restartEventStoreExplanation =
+    'Session restarted! An Event Store is append-only, so Restart records a new WorkshopRestartedEvent instead of erasing past facts. '
+    'To empty the browser log completely, open Events or ? How to play and select “Clear local storage”.';
+
 const String defaultOpenQuestion = 'What happens when the customer declines the price?';
 
 sealed class TalkSegment {

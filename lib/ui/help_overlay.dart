@@ -56,6 +56,27 @@ class HelpOverlay extends StatelessComponent {
                 ),
               ]),
             ]),
+            h3([.text('Domain vs. Event')]),
+            div(classes: 'help-concepts', [
+              p([
+                b([.text('Domain')]),
+                .text(
+                  ' — The real-world business area you study: its people, daily work, and rules. In this game, the domain is Rosa’s bicycle repair shop.',
+                ),
+              ]),
+              p([
+                b([.text('Domain Event')]),
+                .text(
+                  ' — One concrete fact that happened inside that domain and changed something important, written in the past tense (for example: ',
+                ),
+                code([.text('Bike received')]),
+                .text(', '),
+                code([.text('Price accepted')]),
+                .text(', '),
+                code([.text('Repair finished')]),
+                .text(').'),
+              ]),
+            ]),
             h3([.text('Controls')]),
             ul(classes: 'help-controls', [
               li([
@@ -134,13 +155,21 @@ class HelpOverlay extends StatelessComponent {
                 .text(' — An unknown path marked honestly on the wall.'),
               ]),
             ]),
-            h3([.text('Saved events (localStorage)')]),
+            h3([.text('Why Restart keeps old events (append-only Event Store)')]),
             p(classes: 'help-storage', [
-              .text('Every domain event is stored locally under '),
+              .text('An Event Store is '),
+              b([.text('append-only')]),
+              .text(': past facts are never erased, just like a bank ledger never deletes old entries. Clicking '),
+              b([.text('Restart')]),
+              .text(' appends a '),
+              code([.text('WorkshopRestartedEvent')]),
+              .text(' to '),
               code([.text("localStorage['eve-workshop-1']")]),
               .text(
-                ' so a reload continues your session. Use the button below to erase all stored events and start with an empty store, or clear ',
+                ' and starts a fresh session while keeping earlier sessions visible in the Events drawer. To empty the log completely, click ',
               ),
+              b([.text('Clear local storage')]),
+              .text(' below (or inside the Events drawer), or delete '),
               code([.text('eve-workshop-1')]),
               .text(' in your browser DevTools (Application → Local Storage).'),
             ]),

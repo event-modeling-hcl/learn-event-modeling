@@ -25,6 +25,7 @@ class WorkshopPanel extends StatelessComponent {
     required this.fileOpen,
     required this.onStart,
     required this.onAskWall,
+    required this.onAskDomainEvent,
     required this.onWalkToGoal,
     required this.onSelectPhrase,
     required this.onSelectHandNote,
@@ -55,6 +56,7 @@ class WorkshopPanel extends StatelessComponent {
 
   final VoidCallback onStart;
   final VoidCallback onAskWall;
+  final VoidCallback onAskDomainEvent;
   final VoidCallback onWalkToGoal;
   final void Function(String expert, String phrase) onSelectPhrase;
   final void Function(String factName) onSelectHandNote;
@@ -133,9 +135,11 @@ class WorkshopPanel extends StatelessComponent {
           .text(welcomePromptSuffix),
         ],
         [
-          div(classes: 'row', [
+          div(key: const ValueKey('welcome-actions'), classes: 'row', [
             button(type: .button, classes: 'go', onClick: onStart, [.text('I am ready')]),
-            if (yesMessage.isEmpty)
+            if (yesMessage != domainAndEventExplanation)
+              button(type: .button, onClick: onAskDomainEvent, [.text('What is a domain and an event?')]),
+            if (yesMessage != wallExplanation)
               button(type: .button, onClick: onAskWall, [.text('What is the paper on the wall?')]),
           ]),
         ],
@@ -173,7 +177,7 @@ class WorkshopPanel extends StatelessComponent {
         [
           p(classes: 'small', [
             .text(
-              'Select the words that tell a fact: something happened, and it changed the shop. '
+              'This bike shop is our domain. Select the words that tell a domain event — a concrete fact that happened and changed the shop. '
               '${heardState.hiddenFactCount} are still hidden.',
             ),
           ]),

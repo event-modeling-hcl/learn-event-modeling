@@ -156,6 +156,14 @@ class _AppState extends State<App> {
     _pulseCurrentSpeaker();
   }
 
+  void _onAskDomainEvent() {
+    setState(() {
+      _whyMessage = '';
+      _yesMessage = domainAndEventExplanation;
+    });
+    _pulseCurrentSpeaker();
+  }
+
   void _onWalkToGoal() {
     final snap = _snapshot;
     if (snap == null) return;
@@ -321,7 +329,7 @@ class _AppState extends State<App> {
     }
     _selectedHandNote = null;
     _whyMessage = '';
-    _yesMessage = '';
+    _yesMessage = sid != null ? restartEventStoreExplanation : '';
     _gwtSelection = [null, null, null];
     _pinkDraft = defaultOpenQuestion;
     _copyStatus = '';
@@ -508,6 +516,7 @@ class _AppState extends State<App> {
         fileOpen: _fileOpen,
         onStart: _onStart,
         onAskWall: _onAskWall,
+        onAskDomainEvent: _onAskDomainEvent,
         onWalkToGoal: _onWalkToGoal,
         onSelectPhrase: _onSelectPhrase,
         onSelectHandNote: _onSelectHandNote,
@@ -534,6 +543,7 @@ class _AppState extends State<App> {
         jsonCopyStatus: _jsonCopyStatus,
         onSelectTab: (tab) => setState(() => _sidebarTab = tab),
         onCopyJson: _onCopyEventJson,
+        onClearStorage: _onClearStorage,
         onClose: () => setState(() => _sidebarOpen = false),
       ),
       HelpOverlay(
