@@ -9,6 +9,7 @@ before you change the code.
 
 - [Set up](#set-up)
 - [Find the right place for a change](#find-the-right-place-for-a-change)
+- [Spec-driven development with AI agents](#spec-driven-development-with-ai-agents)
 - [Change a behavior](#change-a-behavior)
 - [Modeling practices](#modeling-practices)
 - [Keep the model and the code in sync](#keep-the-model-and-the-code-in-sync)
@@ -46,7 +47,7 @@ make serve   # play the game on http://localhost:8080
 | Path | Content | Does it drive code? |
 | ---- | ------- | ------------------- |
 | `spec/eve_workshop.em.hcl` | The model of the game | Yes. It drives `lib/` and `test/`. |
-| `spec/bike_repair_shop.em.hcl` | The model that the learner builds | No. The game shows a copy of it at the end. |
+| `spec/bike_repair_shop.em.hcl`, `_v2.em.hcl`, `_v3.em.hcl` | The three iterations of the shop model that the learner builds | No. The game shows them as lesson content. |
 | `docs/event-modeling/` | The model of the event modeling method | No. It is documentation. |
 
 Ask one question before you start: *does the change affect what the learner
@@ -61,6 +62,61 @@ can do, which content the learner sees, or which facts the game records?*
 
 Open an issue before you start a large change or a new workflow. A small
 correction needs no issue.
+
+## Spec-driven development with AI agents
+
+The fastest way to contribute is the repository's **Event Modeling-based
+Spec-Driven Development** loop:
+
+1. **Update the event model (`.em.hcl`)**: Use the Event Modeling HCL skills to
+   edit `spec/eve_workshop.em.hcl` (and `spec/bike_repair_shop*.em.hcl` for
+   lesson changes). Raise ambiguities as `hotspot` blocks, resolve them into
+   `decision` blocks, validate with `make model-fmt` and `make model-validate`,
+   and commit as `spec:`.
+2. **Confirm the model is ready**: Blocking hotspots are closed, scenarios cover
+   normal and failure cases, and changed workflows have `status = "planned"`.
+3. **Translate workflows to `fmodel` vertical slices**: Use the Dart Event
+   Modeling skills and [`fmodel`](https://pub.dev/packages/fmodel)
+   ([`fmodel_dart`](https://github.com/dclimber/fmodel_dart)) to build one
+   isolated slice per workflow under `lib/slices/<slice>/` with its tests in
+   `test/slices/<slice>/`.
+4. **Hook into the platform and UI**: Register the slice in
+   `lib/composition/slice_registry.dart` and
+   `lib/composition/workshop_controller.dart` (backed by
+   `lib/platform/event_store/`), wire Jaspr components in `lib/ui/`, run
+   `make gate`, set `status = "done"`, and commit as `feat: <Slice title>`.
+
+Install the skills before you run the prompt:
+
+- **Event Modeling HCL skills**:
+  [event-modeling-hcl/event-modeling-hcl-plugin](https://github.com/event-modeling-hcl/event-modeling-hcl-plugin)
+- **Dart Event Modeling skills**:
+  [event-modeling-hcl/dart-event-modeling-skills](https://github.com/event-modeling-hcl/dart-event-modeling-skills)
+- **Jaspr skills**: already included in [`.agents/skills/`](.agents/skills/)
+- **FModel Dart library**: [`fmodel`](https://pub.dev/packages/fmodel)
+  ([dclimber/fmodel_dart](https://github.com/dclimber/fmodel_dart))
+
+Paste this prompt into your AI agent and replace the placeholder with your
+request:
+
+```text
+Follow AGENTS.md to implement this change using Event Modeling-based Spec-Driven Development:
+
+<describe what you want to add or change>
+
+1. Update spec/eve_workshop.em.hcl (and spec/bike_repair_shop*.em.hcl if lesson
+   content changes) with the event-modeling-hcl and eventmodeling-* skills.
+2. Capture open questions as hotspot blocks and pause so I can resolve them into
+   decision blocks. Mark affected workflows status = "planned", run
+   make model-fmt and make model-validate, and commit the spec as spec:.
+3. Once the event model is ready, translate each planned workflow one vertical
+   slice at a time to Dart with fmodel using the Dart Event Modeling skills
+   (map-*-hcl-to-code and fmodel-test-dsl) in lib/slices/ and test/slices/.
+4. Hook each slice into lib/composition/slice_registry.dart,
+   lib/composition/workshop_controller.dart, lib/platform/event_store/, and
+   lib/ui/ (using .agents/skills/jaspr-*), run make gate, set status = "done",
+   and commit as feat: <Slice title>.
+```
 
 ## Change a behavior
 

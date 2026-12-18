@@ -10,8 +10,9 @@ The rules come from three sources:
 - The build loop of the Eventmodelers Build Kits
   (`eventmodelers-cli/stacks/*/templates/build-kit/`), adapted from board
   slices to `.em.hcl` workflows.
-- The Dart Event Modeling skills (`../dart-event-modeling-skills/`) and the
-  Event Modeling HCL skills (`event-modeling-hcl`, `eventmodeling-*`).
+- The [Dart Event Modeling skills](https://github.com/event-modeling-hcl/dart-event-modeling-skills)
+  and the [Event Modeling HCL skills](https://github.com/event-modeling-hcl/event-modeling-hcl-plugin)
+  (`event-modeling-hcl`, `eventmodeling-*`).
 
 ## What this repository is
 
@@ -23,11 +24,80 @@ The following files are the sources of truth:
 | Path | Role |
 | ---- | ---- |
 | `spec/eve_workshop.em.hcl` | The event model of the game. This model drives the Dart code in `lib/`. |
-| `spec/bike_repair_shop.em.hcl` | The model that the learner builds in the game. The game shows it as content. It does not drive code. |
+| `spec/bike_repair_shop.em.hcl`, `_v2.em.hcl`, `_v3.em.hcl` | The three iterations of the shop model that the learner builds in the game. They provide game content and do not drive code. |
 | `docs/event-modeling/*.em.hcl` | The event model of the event modeling method itself. It is documentation. It drives code only when a person asks for it. |
 | `Eve's workshop.html` | The HTML prototype of the game. Use it as evidence for the game model, not as a code template. |
 
-All models use Event Modeling HCL v0.8.0. Use `emhcl` v0.17.0 or newer.
+All models use Event Modeling HCL v0.8.0. Use `emhcl` v0.18.0 or newer.
+
+## Spec-driven development flow
+
+This repository uses **Event Modeling-based Spec-Driven Development**. Every
+behavior change starts in `.em.hcl` and moves into isolated Dart vertical
+slices built with [`fmodel`](https://pub.dev/packages/fmodel)
+([`fmodel_dart`](https://github.com/dclimber/fmodel_dart)):
+
+1. **Update the event model first (`.em.hcl`)**: Edit
+   `spec/eve_workshop.em.hcl` (and `spec/bike_repair_shop*.em.hcl` for lesson
+   content) using the Event Modeling HCL skills. Capture open questions as
+   `hotspot` blocks, resolve them into `decision` blocks with the contributor,
+   mark affected workflows `status = "planned"`, and validate with
+   `make model-fmt` and `make model-validate`. Commit as `spec:`.
+2. **Wait until the spec is ready**: Do not write feature code while blocking
+   hotspots stay open or scenarios are missing.
+3. **Translate workflows to `fmodel` vertical slices**: Using the Dart Event
+   Modeling skills, map each planned workflow (one at a time) into its own
+   folder under `lib/slices/<slice>/` with Given-When-Then tests in
+   `test/slices/<slice>/` (`fmodel-test-dsl`). Slices share only domain events
+   and value types in `lib/bounded_contexts/` and never import each other.
+4. **Hook into the platform and verify**: Register the slice in
+   `lib/composition/slice_registry.dart` and
+   `lib/composition/workshop_controller.dart` (backed by
+   `lib/platform/event_store/`), wire any UI in `lib/ui/` using the bundled
+   Jaspr skills, run `make gate` (plus `make pages` for UI changes), set
+   `status = "done"`, and commit as `feat: <Slice title>`.
+
+### Required skills and tools
+
+- **Event Modeling HCL skills** (`event-modeling-hcl`, `eventmodeling-*`):
+  [event-modeling-hcl/event-modeling-hcl-plugin](https://github.com/event-modeling-hcl/event-modeling-hcl-plugin)
+- **Dart Event Modeling skills** (`map-event-model-hcl-to-code`,
+  `map-state-change-hcl-to-code`, `map-state-view-hcl-to-code`,
+  `map-automation-hcl-to-code`, `fmodel-test-dsl`):
+  [event-modeling-hcl/dart-event-modeling-skills](https://github.com/event-modeling-hcl/dart-event-modeling-skills)
+- **FModel Dart library**: [`fmodel`](https://pub.dev/packages/fmodel)
+  ([dclimber/fmodel_dart](https://github.com/dclimber/fmodel_dart))
+- **Jaspr skills** (`jaspr-*`): already bundled in [`.agents/skills/`](.agents/skills/)
+- **CLI & spec**: [`emhcl`](https://github.com/event-modeling-hcl/eventmodeling-hcl)
+  and [Event Modeling HCL spec](https://github.com/event-modeling-hcl/spec)
+
+### Contributor prompt
+
+Install the skills above, then give your AI coding agent this prompt:
+
+```text
+Follow AGENTS.md in this repository to implement the following change using
+Event Modeling-based Spec-Driven Development:
+
+<describe the feature or behavior change you want>
+
+Workflow:
+1. Inspect spec/eve_workshop.em.hcl (and spec/bike_repair_shop*.em.hcl if lesson
+   content changes). Update the .em.hcl event model first using the
+   event-modeling-hcl and eventmodeling-* skills.
+2. Surface any missing rules or ambiguities as hotspot blocks and ask me to
+   resolve them before coding. Record answers as decision blocks, close the
+   hotspots, mark affected workflows status = "planned", run make model-fmt and
+   make model-validate, and commit the model change as spec:.
+3. Once the event model is ready, map each planned workflow one vertical slice
+   at a time to Dart with fmodel using the Dart Event Modeling skills
+   (map-*-hcl-to-code and fmodel-test-dsl) under lib/slices/<slice>/ and
+   test/slices/<slice>/.
+4. Hook each slice into lib/composition/slice_registry.dart,
+   lib/composition/workshop_controller.dart, lib/platform/event_store/, and
+   lib/ui/ (using .agents/skills/jaspr-*), run make gate (and make pages for UI
+   changes), set status = "done", and commit as feat: <Slice title>.
+```
 
 ## Code layout
 
@@ -269,6 +339,8 @@ inputs, its steps, and the parts that it may write.
 
 ### Event Modeling HCL
 
+Source: [event-modeling-hcl/event-modeling-hcl-plugin](https://github.com/event-modeling-hcl/event-modeling-hcl-plugin).
+
 Use `event-modeling-hcl` for all `.em.hcl` syntax, references, scenarios,
 diagnostics, and `emhcl` commands. Each `eventmodeling-*` skill writes one
 model part. Use the skill that owns the part:
@@ -309,6 +381,10 @@ model part. Use the skill that owns the part:
 | Find code changes that the model misses | `eventmodeling-detecting-code-drift` |
 
 ### From model to Dart
+
+Source: [event-modeling-hcl/dart-event-modeling-skills](https://github.com/event-modeling-hcl/dart-event-modeling-skills)
+(targets [`fmodel`](https://pub.dev/packages/fmodel) /
+[`fmodel_dart`](https://github.com/dclimber/fmodel_dart)).
 
 | Task | Skill |
 | ---- | ----- |
